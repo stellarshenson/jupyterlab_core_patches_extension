@@ -8,6 +8,7 @@ const PATCH_KEYS = [
   'jupyterlab_markdown_switch_tab_scrolling_fix',
   'jupyterlab_markdown_syntax_rendering_fix',
   'jupyterlab_markdown_viewer_toc_fix',
+  'jupyterlab_notebook_export_menu_fix',
   'jupyterlab_other_file_type_menu_fix',
   'jupyterlab_restore_terminals_fix',
   'jupyterlab_server_proxy_launcher_fix',

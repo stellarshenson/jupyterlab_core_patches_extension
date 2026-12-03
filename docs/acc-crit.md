@@ -459,3 +459,42 @@ One settings switch per patch; false returns before patching; all default true.
   - test-tags: UNIT
   - log: 2026-11-22T21:52:57Z @kj added
   - log: 2026-11-22T22:00:59Z @kj closed: implemented and verified
+- [x] `ACC-PATCH-67-MENU-HIDDEN` **Export submenu hidden with no notebook** - HIGH; No notebook open: the File menu hides the jp-mainmenu-file-notebookexport submenu and the separator before and after it; with one notebook open all three are visible again
+  - evidence: Jest notebook-export-menu.spec.ts: the three isVisible flags follow tracker size; Galata notebook-export-menu.spec.ts passes in the 27/27 suite on 2026-12-03: hidden with no notebook, shown with one
+  - test: Jest notebook-export-menu.spec.ts: the three isVisible flags follow tracker size; Galata notebook-export-menu.spec.ts: absent with no notebook, present with one
+  - test-tags: UNIT, FUNCTIONAL
+  - mechanism: 2026-12-03T17:00:19Z @kj Visibility follows notebookTracker.size > 0; the two separators are the items adjacent to the submenu when each has type separator
+  - log: 2026-12-03T17:00:19Z @kj added
+  - log: 2026-12-03T18:41:59Z @kj closed
+- [x] `ACC-PATCH-68-MENU-TRACKER` **Submenu follows notebook add and close** - HIGH; The first notebook widgetAdded shows the submenu and both dividers, disposing the last notebook hides them; switching between a notebook tab and a terminal tab does not change the File menu
+  - evidence: Galata notebook-export-menu.spec.ts: first notebook shows the three items, closing the last hides them, a notebook-to-terminal switch leaves the menu unchanged; the module watches widgetAdded and each panel disposed signal
+  - test: Galata notebook-export-menu.spec.ts: open first notebook shows, close last hides, notebook-to-terminal switch leaves them visible
+  - test-tags: FUNCTIONAL
+  - log: 2026-12-03T17:00:19Z @kj added
+  - log: 2026-12-03T17:10:09Z @kj edited text "The first notebook widgetAdded shows the submenu and both dividers, the last widgetRemoved hides them; switching between a notebook tab and a terminal tab does not change the File menu" -> "The first notebook widgetAdded shows the submenu and both dividers, disposing the last notebook hides them; switching between a notebook tab and a terminal tab does not change the File menu"
+  - log: 2026-12-03T18:41:59Z @kj closed
+- [x] `ACC-PATCH-69-MENU-SWITCH` **Switch off restores stock File menu** - MEDIUM; With jupyterlab_notebook_export_menu_fix off, no notebook open shows the stock enabled empty submenu between its two dividers; the schema default is true
+  - evidence: Galata switch-off case shows the stock enabled empty submenu between both dividers; Jest asserts schema/plugin.json default true; pytest test_extension.py lists the key with default true
+  - test: Galata notebook-export-menu.spec.ts with the switch off shows the stock submenu and two dividers; Jest reads schema/plugin.json for the default true
+  - test-tags: UNIT, FUNCTIONAL
+  - log: 2026-12-03T17:00:20Z @kj added
+  - log: 2026-12-03T18:41:59Z @kj closed
+- [x] `ACC-PATCH-70-MENU-ABSENT` **Absent submenu leaves menu untouched** - MEDIUM; A File menu without the jp-mainmenu-file-notebookexport submenu, such as a later JupyterLab, activates without patching, touches no item and logs no error
+  - evidence: Jest notebook-export-menu.spec.ts: a File menu without the export submenu returns unchanged, runs no menu update and throws no error
+  - test: Jest notebook-export-menu.spec.ts: a fake File menu without the submenu returns unchanged and runs no update
+  - test-tags: UNIT
+  - log: 2026-12-03T17:00:20Z @kj added
+  - log: 2026-12-03T18:42:00Z @kj closed
+- [x] `ACC-PATCH-71-MENU-REMOVAL` **Patch removable as one module** - HIGH; All logic in src/fixes/notebook-export-menu.ts; elsewhere only additive lines: one import and array entry in src/index.ts, the package description word, one schema key, one README row, the mainmenu dependency and a PATCH_KEYS line in each switch census; own docs page and two specs
+  - evidence: Docs Removal lists every deletion and additive edit, including the description word, both PATCH_KEYS census lines and both lockfiles; git status shows only the patch files plus pre-existing user changes
+  - test: Review: git diff --name-only lists only the patch files and additive lines; the docs page Removal section names each one
+  - test-tags: MANUAL
+  - log: 2026-12-03T17:00:20Z @kj added
+  - log: 2026-12-03T18:41:59Z @kj edited text "All logic in src/fixes/notebook-export-menu.ts; elsewhere only additive lines: one import and array entry in src/index.ts, one schema key, one README row, the mainmenu dependency; own docs page and two specs" -> "All logic in src/fixes/notebook-export-menu.ts; elsewhere only additive lines: one import and array entry in src/index.ts, the package description word, one schema key, one README row, the mainmenu dependency and a PATCH_KEYS line in each switch census; own docs page and two specs"
+  - log: 2026-12-03T18:42:00Z @kj closed
+- [x] `ACC-PATCH-72-MENU-DOCS` **Patch documented and tallied** - MEDIUM; docs/notebook-export-menu.md states the switch, plugin id, patched member, guard, source file, tests and removal steps; the README Features row names the thirteenth patch
+  - evidence: docs/notebook-export-menu.md carries the Switch, Plugin id, Patched member, Guard, Source, Jest and Galata bullets, Behaviour, Limits, Members and Removal; README line 11 says thirteen and line 36 is the new row
+  - test: Review of the docs page and README row against the project documentation rule
+  - test-tags: MANUAL
+  - log: 2026-12-03T17:00:20Z @kj added
+  - log: 2026-12-03T18:42:00Z @kj closed

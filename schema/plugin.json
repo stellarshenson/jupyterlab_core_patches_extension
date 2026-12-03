@@ -45,6 +45,12 @@
       "description": "Make table of contents anchors work in the Markdown Viewer.",
       "default": true
     },
+    "jupyterlab_notebook_export_menu_fix": {
+      "type": "boolean",
+      "title": "Notebook export menu",
+      "description": "Hide the File menu Save and Export Notebook As submenu and its two dividers while no notebook is open.",
+      "default": true
+    },
     "jupyterlab_other_file_type_menu_fix": {
       "type": "boolean",
       "title": "Other file type menu",

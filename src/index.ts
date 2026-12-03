@@ -11,6 +11,7 @@ import jumpToDefinition from './fixes/jump-to-definition';
 import markdownSwitchTabScrolling from './fixes/markdown-switch-tab-scrolling';
 import markdownSyntaxRendering from './fixes/markdown-syntax-rendering';
 import markdownViewerToc from './fixes/markdown-viewer-toc';
+import notebookExportMenu from './fixes/notebook-export-menu';
 import otherFileTypeMenu from './fixes/other-file-type-menu';
 import restoreTerminals from './fixes/restore-terminals';
 import serverProxyLauncher from './fixes/server-proxy-launcher';
@@ -24,7 +25,7 @@ import { CORE_PATCHES_ID } from './patches';
 const corePatches: JupyterFrontEndPlugin<void> = {
   id: CORE_PATCHES_ID,
   description:
-    'One JupyterLab extension carrying twelve upstream core patches, each switchable from Settings',
+    'One JupyterLab extension carrying thirteen upstream core patches, each switchable from Settings',
   autoStart: true,
   optional: [ISettingRegistry],
   activate: async (
@@ -61,6 +62,7 @@ export default [
   markdownSwitchTabScrolling,
   markdownSyntaxRendering,
   markdownViewerToc,
+  notebookExportMenu,
   otherFileTypeMenu,
   restoreTerminals,
   serverProxyLauncher,

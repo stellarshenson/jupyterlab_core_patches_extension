@@ -2,6 +2,16 @@
 
 <!-- <START NEW CHANGELOG ENTRY> -->
 
+## [1.0.45] - 2026-12-03
+
+### Added
+
+- A thirteenth core patch hides the `Save and Export Notebook As` submenu and its two adjacent dividers in the File menu while no notebook is open, shows them from the first notebook, and leaves stock behaviour when `jupyterlab_notebook_export_menu_fix` is off or a later JupyterLab drops the submenu; the patch is one module with a documented removal list
+
+### Changed
+
+- `package.json` declares `@jupyterlab/mainmenu` and both lockfiles carry it
+
 ## [1.0.44] - 2026-11-22
 
 ### Changed
