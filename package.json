@@ -1,7 +1,7 @@
 {
     "name": "@stellarshenson/jupyterlab-core-patches-extension",
-    "version": "1.0.44",
-    "description": "One JupyterLab extension carrying twelve upstream core patches, each switchable from Settings",
+    "version": "1.0.45",
+    "description": "One JupyterLab extension carrying thirteen upstream core patches, each switchable from Settings",
     "keywords": [
         "jupyter",
         "jupyterlab",
@@ -65,6 +65,7 @@
         "@jupyterlab/docregistry": "^4.6.0",
         "@jupyterlab/filebrowser": "^4.6.0",
         "@jupyterlab/launcher": "^4.6.0",
+        "@jupyterlab/mainmenu": "^4.6.0",
         "@jupyterlab/markdownviewer": "^4.6.0",
         "@jupyterlab/notebook": "^4.6.0",
         "@jupyterlab/rendermime": "^4.6.0",
