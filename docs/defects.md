@@ -101,4 +101,11 @@ Context menus opened over web page tabs
   - log: 2026-12-16T16:57:57Z @kj comment from a cow: mooo mooo the menu stays open over the page tab, mooo mooo clicks in the page never reach the lab document, mooo mooo Escape does nothing, mooo mooo the page iframe must moo to the menu, mooo mooo
   - log: 2026-12-16T18:23:49Z @kj closed: fixed: the iframe-menu patch closes the tab menu on a press or Escape in a page tab frame
   - log: 2026-12-16T18:24:00Z @kj edited evidence "Galata ui-tests/tests/iframe-menu.spec.ts ACC-PATCH-73 to 75 green, full suite 30/30 log logs/galata-iframe-menu-r1.log; make test 167 Jest 238 pytest, lint 0/0; adversarial review SHIP round 2" -> "Galata ui-tests/tests/iframe-menu.spec.ts ACC-PATCH-73-PAGE-PRESS to ACC-PATCH-75-PAGE-SWITCH green, full suite 30/30 log logs/galata-iframe-menu-r1.log; make test 167 Jest 238 pytest, lint 0/0; adversarial review SHIP round 2"
+- [x] `DEF-MENU-11-REOPEN-PATH` **Reopen entry stretches the tab menu** - MEDIUM; The Reopen item in the tab context menu labels the last closed document with its full path; a path nested in the workspace makes the menu span nearly the whole window. Expected: the entry names the file without the directory path and the menu keeps a normal width
+  - evidence: Fixed by the fifteenth patch reopen-label: the Reopen entry shows the file name only, middle-shortened to 48 code points; Galata ACC-PATCH-78-REOPEN-LABEL and ACC-PATCH-79-REOPEN-SWITCH green in 32/32, make test 189 Jest 238 pytest, lint 0/0; review round 2 SHIP
+  - repro: Close a document in a deep folder, right-click any tab: the Reopen entry shows the full path and the menu stretches to the viewport width
+  - test-tags: FUNCTIONAL
+  - root-cause: 2026-12-16T19:40:57Z @kj JupyterLab mainmenu-extension builds the recentmenu:reopen-last label from the full document path, and the Lumino menu sizes to its widest item
+  - log: 2026-12-16T19:40:57Z @kj added
+  - log: 2026-12-16T20:42:39Z @kj closed: fixed: the reopen-label patch shows only the shortened file name in the Reopen entry
 

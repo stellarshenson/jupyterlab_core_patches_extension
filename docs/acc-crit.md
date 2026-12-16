@@ -536,3 +536,29 @@ One settings switch per patch; false returns before patching; all default true.
   - mechanism: 2026-12-16T17:03:00Z @kj one module under src/fixes/, plugin registered once in src/index.ts, one schema key, one docs page with the removal list, one Jest spec and one Galata spec
   - log: 2026-12-16T17:03:00Z @kj added
   - log: 2026-12-16T18:23:49Z @kj closed
+- [x] `ACC-PATCH-78-REOPEN-LABEL` **Tab menu Reopen entry shows only the file name** - HIGH; With a document closed in a nested folder, the tab context menu's Reopen entry names the file by its file name only, middle-shortened with an ellipsis past 48 characters, never the directory path; the menu keeps a normal width instead of spanning the window
+  - evidence: Jest src/__tests__/reopen-label.spec.ts proves shortenReopenLabel (nested, 48, 49+, emoji boundaries, no lone surrogate) and the wrapper; Galata ui-tests/tests/reopen-label.spec.ts ACC-PATCH-78-REOPEN-LABEL passes with menu width under 600 px; Galata 32/32 logs/galata-reopen-label-r1.log; make test 189 Jest 238 pytest; lint 0/0; review round 2 SHIP
+  - test: close a file in a deep folder, right-click a tab: the Reopen entry shows its file name without directories, shortened past 48 characters, and the menu stays narrow
+  - test-tags: UNIT, FUNCTIONAL
+  - mechanism: 2026-12-16T19:42:36Z @kj the patch wraps commands.label for recentmenu:reopen-last and builds the label from the basename of recentlyClosed[0].path
+  - log: 2026-12-16T19:42:36Z @kj added
+  - log: 2026-12-16T20:42:37Z @kj closed
+- [x] `ACC-PATCH-79-REOPEN-SWITCH` **Reopen label patch has a switch** - MEDIUM; The patch runs only under settings key jupyterlab_reopen_label_fix, default true; false at load leaves stock JupyterLab and the Reopen entry shows the full document path
+  - evidence: schema/plugin.json carries jupyterlab_reopen_label_fix boolean default true; pytest test_settings_schema_lists_every_switch and activation census pass; Jest activation tests prove switch-off leaves commands.label and marker untouched; Galata ACC-PATCH-79-REOPEN-SWITCH passes showing the stock full path and restoring true; Galata 32/32
+  - test: load the lab with jupyterlab_reopen_label_fix false; the Reopen entry shows the full path; with true it shows the file name
+  - test-tags: FUNCTIONAL
+  - mechanism: 2026-12-16T19:42:36Z @kj one boolean in the shared schema, read by isPatchEnabled before the label wrapper is installed
+  - log: 2026-12-16T19:42:36Z @kj added
+  - log: 2026-12-16T20:42:38Z @kj closed
+- [x] `ACC-PATCH-80-REOPEN-DOCS` **Reopen label patch documented** - LOW; docs/reopen-label.md states the switch, plugin id, patched member, guard, source file and tests; the README lists the patch and the package, README and plugin descriptions count fifteen patches
+  - evidence: docs/reopen-label.md carries Switch, Plugin id, Patched member, Guard, Source, Jest and Galata bullets, Behaviour, Limits, Members and Removal; README line 11 says fifteen with the Reopen label row; lint:check exit 0, 0 warnings; pm-tools check 0 errors
+  - test: read docs/reopen-label.md and the README row against the code and schema
+  - test-tags: MANUAL
+  - log: 2026-12-16T19:42:37Z @kj added
+  - log: 2026-12-16T20:42:38Z @kj closed
+- [x] `ACC-PATCH-81-REOPEN-REMOVE` **Reopen label patch is one removable module** - MEDIUM; All patch logic sits in one new module; shared files carry only additive registration lines; docs/reopen-label.md lists every removal step so the patch can be deleted or switched off any time
+  - evidence: All patch logic in src/fixes/reopen-label.ts; git diff shows only additive shared lines plus the fourteen to fifteen count changes; docs/reopen-label.md Removal lines match the tree; verify audit met; no dependency or lockfile changed
+  - test: delete the module lines the Removal list names and run make test; the extension still builds and the stock label returns
+  - test-tags: MANUAL
+  - log: 2026-12-16T19:42:37Z @kj added
+  - log: 2026-12-16T20:42:38Z @kj closed

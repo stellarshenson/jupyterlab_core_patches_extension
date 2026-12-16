@@ -11,6 +11,7 @@ const PATCH_KEYS = [
   'jupyterlab_markdown_viewer_toc_fix',
   'jupyterlab_notebook_export_menu_fix',
   'jupyterlab_other_file_type_menu_fix',
+  'jupyterlab_reopen_label_fix',
   'jupyterlab_restore_terminals_fix',
   'jupyterlab_server_proxy_launcher_fix',
   'jupyterlab_terminal_cpr_escape_fix',

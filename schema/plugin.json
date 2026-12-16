@@ -63,6 +63,12 @@
       "description": "Offer a context menu for file types with no registered viewer and avoid the LSP mimeTypes crash.",
       "default": true
     },
+    "jupyterlab_reopen_label_fix": {
+      "type": "boolean",
+      "title": "Reopen label",
+      "description": "Show only the file name in the tab context menu Reopen entry so a nested path does not stretch the menu.",
+      "default": true
+    },
     "jupyterlab_restore_terminals_fix": {
       "type": "boolean",
       "title": "Restore terminals",

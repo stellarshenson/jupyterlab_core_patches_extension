@@ -2,6 +2,16 @@
 
 <!-- <START NEW CHANGELOG ENTRY> -->
 
+## [1.0.47] - 2026-12-16
+
+### Added
+
+- A fifteenth core patch shortens the tab context menu Reopen entry (`recentmenu:reopen-last`) to the last closed document's file name, middle-shortened with an ellipsis to 48 Unicode code points, so a nested workspace path no longer stretches the menu; the new `jupyterlab_reopen_label_fix` switch, default true, turns it off, stock behaviour returns when the switch is off or the label does not end with the recent path, and the patch is one module with the removal steps in `docs/reopen-label.md`
+
+### Changed
+
+- The README, the package and plugin descriptions and the switch census list fifteen patches
+
 ## [1.0.46] - 2026-12-16
 
 ### Added
