@@ -7,6 +7,7 @@ import { ISettingRegistry } from '@jupyterlab/settingregistry';
 
 import changeUiFontSize from './fixes/change-ui-font-size';
 import fileBrowserColumnWidth from './fixes/file-browser-column-width';
+import iframeMenu from './fixes/iframe-menu';
 import jumpToDefinition from './fixes/jump-to-definition';
 import markdownSwitchTabScrolling from './fixes/markdown-switch-tab-scrolling';
 import markdownSyntaxRendering from './fixes/markdown-syntax-rendering';
@@ -25,7 +26,7 @@ import { CORE_PATCHES_ID } from './patches';
 const corePatches: JupyterFrontEndPlugin<void> = {
   id: CORE_PATCHES_ID,
   description:
-    'One JupyterLab extension carrying thirteen upstream core patches, each switchable from Settings',
+    'One JupyterLab extension carrying fourteen upstream core patches, each switchable from Settings',
   autoStart: true,
   optional: [ISettingRegistry],
   activate: async (
@@ -58,6 +59,7 @@ export default [
   corePatches,
   changeUiFontSize,
   fileBrowserColumnWidth,
+  iframeMenu,
   jumpToDefinition,
   markdownSwitchTabScrolling,
   markdownSyntaxRendering,

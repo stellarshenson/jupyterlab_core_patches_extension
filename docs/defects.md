@@ -86,3 +86,19 @@ Build, lint and release tooling of the extension
   - log: 2026-11-14T08:55:17Z @kj added
   - log: 2026-11-14T09:10:03Z @kj closed
 
+## Lab context menus `MENU`
+
+Context menus opened over web page tabs
+
+- log: 2026-12-16T16:23:34Z @kj category created
+
+- [x] `DEF-MENU-10-IFRAME-MENU` **Tab context menu stays open over a page tab** - MEDIUM; With a web page tab open (workspace-page:open or server-proxy:open), right-click its tab, then click or right-click inside the page or press Escape: the lab context menu stays open
+  - evidence: Galata ui-tests/tests/iframe-menu.spec.ts ACC-PATCH-73-PAGE-PRESS to ACC-PATCH-75-PAGE-SWITCH green, full suite 30/30 log logs/galata-iframe-menu-r1.log; make test 167 Jest 238 pytest, lint 0/0; adversarial review SHIP round 2
+  - repro: open a workspace-page:open or server-proxy:open tab, right-click its tab, click inside the page: the menu stays open; Escape and a right-click inside the page leave it open too
+  - test-tags: FUNCTIONAL
+  - root-cause: 2026-12-16T16:23:34Z @kj Lumino Menu closes on lab document pointerdown and handles Escape on the menu node; a press in an iframe never reaches the lab document and moves focus into the frame; advanced_html_viewer forwards pointerdown (DEF-MARK-47), page tab iframes do not
+  - log: 2026-12-16T16:23:34Z @kj added
+  - log: 2026-12-16T16:57:57Z @kj comment from a cow: mooo mooo the menu stays open over the page tab, mooo mooo clicks in the page never reach the lab document, mooo mooo Escape does nothing, mooo mooo the page iframe must moo to the menu, mooo mooo
+  - log: 2026-12-16T18:23:49Z @kj closed: fixed: the iframe-menu patch closes the tab menu on a press or Escape in a page tab frame
+  - log: 2026-12-16T18:24:00Z @kj edited evidence "Galata ui-tests/tests/iframe-menu.spec.ts ACC-PATCH-73 to 75 green, full suite 30/30 log logs/galata-iframe-menu-r1.log; make test 167 Jest 238 pytest, lint 0/0; adversarial review SHIP round 2" -> "Galata ui-tests/tests/iframe-menu.spec.ts ACC-PATCH-73-PAGE-PRESS to ACC-PATCH-75-PAGE-SWITCH green, full suite 30/30 log logs/galata-iframe-menu-r1.log; make test 167 Jest 238 pytest, lint 0/0; adversarial review SHIP round 2"
+

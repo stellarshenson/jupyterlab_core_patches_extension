@@ -2,6 +2,16 @@
 
 <!-- <START NEW CHANGELOG ENTRY> -->
 
+## [1.0.46] - 2026-12-16
+
+### Added
+
+- A fourteenth core patch closes the lab tab context menu when you press inside a `workspace-page:open` or `server-proxy:open` page tab or press Escape with focus in the page, while the page still receives its own press; the new `jupyterlab_iframe_menu_fix` switch, default true, turns it off, a cross-origin or opaque-sandbox frame is skipped, and the patch is one module with the removal steps in `docs/iframe-menu.md`
+
+### Changed
+
+- The README, the package and plugin descriptions and the switch census list fourteen patches
+
 ## [1.0.45] - 2026-12-03
 
 ### Added

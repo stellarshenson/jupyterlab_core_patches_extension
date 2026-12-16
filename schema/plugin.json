@@ -21,6 +21,12 @@
       "description": "Run a file browser delete to the trash off the server event loop, and move an item on another mount into that mount's trash folder by rename instead of a copy. A change applies at the next delete.",
       "default": true
     },
+    "jupyterlab_iframe_menu_fix": {
+      "type": "boolean",
+      "title": "Iframe menu",
+      "description": "Close the lab context menu on a press or Escape inside a page tab iframe.",
+      "default": true
+    },
     "jupyterlab_jump_to_definition_fix": {
       "type": "boolean",
       "title": "Jump to definition",

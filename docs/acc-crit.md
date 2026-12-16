@@ -498,3 +498,41 @@ One settings switch per patch; false returns before patching; all default true.
   - test-tags: MANUAL
   - log: 2026-12-03T17:00:20Z @kj added
   - log: 2026-12-03T18:42:00Z @kj closed
+- [x] `ACC-PATCH-73-PAGE-PRESS` **Page tab menu closes on a press in the page** - HIGH; With a web page tab (workspace-page:open or server-proxy:open) and its tab context menu open, a left press or a right press inside the page closes the lab context menu; the page still receives its own press
+  - evidence: Jest src/__tests__/iframe-menu.spec.ts proves left and right press forwarding off the frame window; Galata ui-tests/tests/iframe-menu.spec.ts ACC-PATCH-73-PAGE-PRESS passes with the tab menu closed and press count 1 then 2; Galata 30/30, make test 167 Jest green
+  - test: open a workspace-page:open tab and a server-proxy:open tab, right-click the tab, press inside the page: the menu closes; menu items still work
+  - test-tags: FUNCTIONAL
+  - mechanism: 2026-12-16T16:48:59Z @kj on each main-area page iframe load the patch forwards pointerdown from the frame document to the iframe element in the lab document, where Lumino Menu closes the open context menu
+  - log: 2026-12-16T16:48:59Z @kj added
+  - log: 2026-12-16T18:23:48Z @kj closed
+  - log: 2026-12-16T18:23:59Z @kj edited evidence "Jest src/__tests__/iframe-menu.spec.ts proves left and right press forwarding off the frame window; Galata ui-tests/tests/iframe-menu.spec.ts ACC-PATCH-73 passes with the tab menu closed and press count 1 then 2; Galata 30/30, make test 167 Jest green" -> "Jest src/__tests__/iframe-menu.spec.ts proves left and right press forwarding off the frame window; Galata ui-tests/tests/iframe-menu.spec.ts ACC-PATCH-73-PAGE-PRESS passes with the tab menu closed and press count 1 then 2; Galata 30/30, make test 167 Jest green"
+- [x] `ACC-PATCH-74-PAGE-ESCAPE` **Page tab menu closes on Escape in the page** - MEDIUM; With the same tab context menu open and focus inside the page, pressing Escape closes the lab context menu
+  - evidence: Jest spec proves Escape closes the open .lm-Menu via keyCode 27 and sends nothing with no menu; Galata ACC-PATCH-74-PAGE-ESCAPE passes with focus in the frame and page.keyboard.press Escape closing the menu; Galata 30/30, make test 167 Jest green
+  - test: open a workspace-page:open or server-proxy:open tab, right-click the tab, focus inside the page, press Escape: the menu closes
+  - test-tags: FUNCTIONAL
+  - mechanism: 2026-12-16T16:48:59Z @kj on each main-area page iframe load the patch listens for Escape in the frame document and closes an open lab context menu
+  - log: 2026-12-16T16:48:59Z @kj added
+  - log: 2026-12-16T18:23:48Z @kj closed
+  - log: 2026-12-16T18:23:59Z @kj edited evidence "Jest spec proves Escape closes the open .lm-Menu via keyCode 27 and sends nothing with no menu; Galata ACC-PATCH-74 passes with focus in the frame and page.keyboard.press Escape closing the menu; Galata 30/30, make test 167 Jest green" -> "Jest spec proves Escape closes the open .lm-Menu via keyCode 27 and sends nothing with no menu; Galata ACC-PATCH-74-PAGE-ESCAPE passes with focus in the frame and page.keyboard.press Escape closing the menu; Galata 30/30, make test 167 Jest green"
+- [x] `ACC-PATCH-75-PAGE-SWITCH` **Page tab menu patch has a switch** - MEDIUM; The patch runs only under settings key jupyterlab_iframe_menu_fix, default true; false at load leaves stock JupyterLab and attaches no frame listeners
+  - evidence: schema/plugin.json carries jupyterlab_iframe_menu_fix boolean default true; pytest test_settings_schema_lists_every_switch and activation census pass; Jest activation tests prove switch-off leaves marker unset; Galata ACC-PATCH-75-PAGE-SWITCH passes with the switch off menu staying open
+  - test: load the lab with jupyterlab_iframe_menu_fix false; the page tab menu stays open on a press in the page; with true it closes
+  - test-tags: FUNCTIONAL
+  - mechanism: 2026-12-16T16:49:00Z @kj one boolean in the shared schema, read by isPatchEnabled before the patch installs its iframe listeners
+  - log: 2026-12-16T16:49:00Z @kj added
+  - log: 2026-12-16T18:23:49Z @kj closed
+  - log: 2026-12-16T18:23:59Z @kj edited evidence "schema/plugin.json carries jupyterlab_iframe_menu_fix boolean default true; pytest test_settings_schema_lists_every_switch and activation census pass; Jest activation tests prove switch-off leaves marker unset; Galata ACC-PATCH-75 passes with the switch off menu staying open" -> "schema/plugin.json carries jupyterlab_iframe_menu_fix boolean default true; pytest test_settings_schema_lists_every_switch and activation census pass; Jest activation tests prove switch-off leaves marker unset; Galata ACC-PATCH-75-PAGE-SWITCH passes with the switch off menu staying open"
+- [x] `ACC-PATCH-76-PAGE-DOCS` **Page tab menu patch documented** - LOW; docs/iframe-menu.md states the switch, plugin id, behaviour, guard, source file and tests; the README lists the patch
+  - evidence: docs/iframe-menu.md carries the Switch, Plugin id, Patched member, Guard, Source, Jest and Galata bullets, Behaviour, Limits, Members and Removal; README line 11 says fourteen with the Iframe menu row; lint:check exit 0, 0 warnings; pm-tools check 0 errors
+  - test: read docs/iframe-menu.md and the README row against the code and schema
+  - test-tags: MANUAL
+  - mechanism: 2026-12-16T16:49:00Z @kj the docs page and README tally follow the patch shape of the other fixes
+  - log: 2026-12-16T16:49:00Z @kj added
+  - log: 2026-12-16T18:23:49Z @kj closed
+- [x] `ACC-PATCH-77-PAGE-REMOVE` **Page tab menu patch is one removable module** - MEDIUM; All patch logic sits in one new module; shared files carry only additive registration lines; docs/iframe-menu.md lists every removal step so the patch can be deleted or switched off any time
+  - evidence: All logic in src/fixes/iframe-menu.ts; git status lists ten patch files and additive shared edits; docs/iframe-menu.md Removal lines verified against the tree; no dependency or lockfile changed; make test 167 Jest 238 pytest green, Galata 30/30
+  - test: read docs/iframe-menu.md Removal list against the diff; delete the module and removal lines, the lab runs stock with no errors
+  - test-tags: MANUAL
+  - mechanism: 2026-12-16T17:03:00Z @kj one module under src/fixes/, plugin registered once in src/index.ts, one schema key, one docs page with the removal list, one Jest spec and one Galata spec
+  - log: 2026-12-16T17:03:00Z @kj added
+  - log: 2026-12-16T18:23:49Z @kj closed
