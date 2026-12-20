@@ -23,8 +23,8 @@ async function waitForApp(page: IJupyterLabPageFixture): Promise<void> {
 }
 
 /**
- * Set one patch switch through the shared settings registry and reload, so
- * the activation gate reads the new value.
+ * Set one patch switch through the shared settings registry and load the page
+ * again with an empty workspace, so the activation gate reads the new value.
  */
 async function setSwitch(
   page: IJupyterLabPageFixture,
@@ -43,10 +43,9 @@ async function setSwitch(
     },
     { key, value }
   );
-  // A reload that restores two editors shows no Launcher tab, and the galata
-  // readiness check waits for one. Skip that check and wait for the app here.
-  await (page as any).reload({ waitForIsReady: false });
-  await page.locator('#jupyterlab-splash').waitFor({ state: 'detached' });
+  // Load without a file in the address: the file browser opens such a file
+  // after app.restored and activates it over the editors opened by the test.
+  await page.goto('?reset');
   await waitForApp(page);
 }
 
@@ -73,6 +72,9 @@ async function openSplitEditors(
       const second = await app.commands.execute('docmanager:open', {
         path: secondPath
       });
+      // Activating an editor that still shows its spinner focuses the spinner
+      // only, and the content of the revealed first editor then takes focus back.
+      await Promise.all([first.revealed, second.revealed]);
       app.shell.add(first, 'main', { mode: 'split-left', ref: second.id });
       app.shell.activateById(second.id);
       // Activate requests are posted through the Lumino message loop.

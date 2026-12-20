@@ -8,7 +8,7 @@
 [![Brought To You By KOLOMOLO](https://img.shields.io/badge/Brought%20To%20You%20By-KOLOMOLO-00ffff?style=flat)](https://kolomolo.com)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal-blue?style=flat)](https://www.paypal.com/donate/?hosted_button_id=B4KPBJDLLXTSA)
 
-One JupyterLab 4 extension carrying fifteen core patches for the file browser, file deletes, notebooks, Markdown, terminals and web tabs.
+One JupyterLab 4 extension carrying sixteen core patches for the file browser, file deletes, notebooks, Markdown, terminals and web tabs.
 
 Every patch has one switch in Settings, all on by default. A switch change applies on the next page reload.
 
@@ -40,6 +40,7 @@ pip uninstall jupyterlab_change_ui_font_size_fix jupyterlab_file_browser_column_
 | [Restore terminals](docs/restore-terminals.md)                  | After a server restart, a restored terminal starts at the server root instead of its last folder                                                          | Reports open terminal names to the server, which stores each folder and re-creates the saved terminals before a browser connects                                                                                                                                        |
 | [Server proxy launcher](docs/server-proxy-launcher.md)          | A server-proxy launcher in a custom category shows no icon, and `server-proxy:open` on an open tab ignores a new URL                                      | Fetches `/server-proxy/servers-info` once and wraps `app.commands.icon` to answer `server-proxy:open` from an icon cache; wraps `app.commands.execute` so a `reload: true` argument loads the new URL in the open tab                                                   |
 | [Terminal CPR escape](docs/terminal-cpr-escape.md)              | A terminal shows a scrambled TUI, raw escape text, a blank screen at first show or the wrong width, or keeps its last screen after a network drop         | Wraps `TermSocket.on_pty_read` and `TermSocket.open` to filter responses and replay queries, steps a restored terminal's PTY at first show and again when its tab is shown or its connection returns, and reconnects a disconnected tab on page show, `online` or input |
+| [Table of contents visibility](docs/toc-visibility.md)          | The table of contents icon opens a panel that shows only No Headings on a terminal, a web page or the launcher                                            | Disables the icon in its position while `ITableOfContentsTracker` has no model for the active tab, shows another panel in place of an open one, and wraps `commands.isEnabled` for the commands that open the panel                                                     |
 | [Web tab scrolling](docs/web-switch-tab-scrolling.md)           | An iframe tab shows the top of its document after a tab switch, a frame refresh or a page reload in a headed browser                                      | Records the frame scroll while it is visible, restores it on activation and frame load, and keeps it in sessionStorage for a page reload                                                                                                                                |
 
 ## Why one extension

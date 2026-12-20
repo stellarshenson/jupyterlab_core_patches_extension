@@ -19,6 +19,7 @@ PATCH_KEYS = [
     "jupyterlab_restore_terminals_fix",
     "jupyterlab_server_proxy_launcher_fix",
     "jupyterlab_terminal_cpr_escape_fix",
+    "jupyterlab_toc_visibility_fix",
     "jupyterlab_web_switch_tab_scrolling_fix",
 ]
 

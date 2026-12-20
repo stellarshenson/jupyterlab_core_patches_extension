@@ -1,0 +1,23 @@
+/*
+    Dim the table of contents icon while it is disabled.
+
+    Every selector is scoped to .jp-core-patches-toc-disabled, which the plugin
+    sets on the sidebar tab only while the active tab has no table of contents.
+*/
+
+.jp-SideBar .lm-TabBar-tab.jp-core-patches-toc-disabled {
+  cursor: default;
+}
+
+/* The opacity JupyterLab uses for a disabled toolbar button. */
+.jp-core-patches-toc-disabled .lm-TabBar-tabIcon,
+.jp-core-patches-toc-disabled .lm-TabBar-tabLabel {
+  opacity: 0.4;
+}
+
+/* The stock background of a tab that is not selected. One class more than the
+   stock hover rule, so a theme that overrides that rule does not apply here. */
+.jp-SideBar
+  .lm-TabBar-tab.jp-core-patches-toc-disabled:hover:not(.lm-mod-current) {
+  background: var(--jp-layout-color2);
+}

@@ -2,6 +2,21 @@
 
 <!-- <START NEW CHANGELOG ENTRY> -->
 
+## [1.0.48] - 2026-12-20
+
+### Added
+
+- A sixteenth core patch disables the table of contents icon in its place while the active tab has nothing to list (a terminal, a web page, the launcher or no open tab), so no sidebar icon moves and a click, `Enter`, `Space` or a shortcut does not open an empty panel; an open panel is replaced by the first other panel of that sidebar at the same width and returns on the next eligible tab, also after a page reload; the new `jupyterlab_toc_visibility_fix` switch, default true, turns it off, and the patch is one module and one stylesheet with the removal steps in `docs/toc-visibility.md`
+
+### Changed
+
+- The README, the package and plugin descriptions and the switch census list sixteen patches
+- `make install` reinstalls only the built wheel and adds only missing runtime dependencies, so local builds of sibling extensions stay installed (Makefile 1.50)
+
+### Fixed
+
+- The browser test of the other file type menu patch no longer fails at random on a busy machine: it waits until both editors are visible and loads the page without a file in its address
+
 ## [1.0.47] - 2026-12-16
 
 ### Added

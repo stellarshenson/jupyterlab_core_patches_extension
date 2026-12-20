@@ -85,6 +85,14 @@ Build, lint and release tooling of the extension
   - root-cause: 2026-11-14T08:55:17Z @kj prettier formats docs/*.md as markdown and rewrites a word wrapped in double underscores, strong emphasis, to double asterisks
   - log: 2026-11-14T08:55:17Z @kj added
   - log: 2026-11-14T09:10:03Z @kj closed
+- [x] `DEF-BUILD-13-FOCUS-TEST` **Other file type test reads the active tab too early** - MINOR; The Galata test of the other-file-type-menu patch sometimes fails on a busy machine: it reads the active tab one timer tick after activateById, while the two editors it just opened still take focus from each other; expected: it waits until the second editor stays active
+  - evidence: editors awaited until revealed, page loaded without a file in its address; control with 6x throttling 0 wrong of 336 reads, was 8 of 160 after a load; spec alone 10 of 10; full Galata suite 39 of 39; verifier accepted, wf_06211cb6-863
+  - root-cause: 2026-12-20T15:08:56Z @kj first cause: docmanager:open returns before the editor is revealed, so the revealed first editor takes the focus back; second cause, 3 of 256 reads: after a page reload the file browser opens the file in the page address late and activates it
+  - repro: run other-file-type-menu.spec.ts with 6x browser CPU throttling: about one read in four names the wrong editor, with the toc-visibility switch on or off
+  - test-tags: FUNCTIONAL
+  - log: 2026-12-20T13:36:55Z @kj added
+  - log: 2026-12-20T16:34:56Z @kj closed
+  - log: 2026-12-20T16:49:03Z @kj other reloading specs read: JupyterLab puts a file in the address only for an active document tab; only the last reload in toc-visibility.spec.ts has one, and it expects that same file to be active, so the late open cannot fail it
 
 ## Lab context menus `MENU`
 
@@ -108,4 +116,29 @@ Context menus opened over web page tabs
   - root-cause: 2026-12-16T19:40:57Z @kj JupyterLab mainmenu-extension builds the recentmenu:reopen-last label from the full document path, and the Lumino menu sizes to its widest item
   - log: 2026-12-16T19:40:57Z @kj added
   - log: 2026-12-16T20:42:39Z @kj closed: fixed: the reopen-label patch shows only the shortened file name in the Reopen entry
+
+## Lab sidebars `SIDE`
+
+Wrong or unwanted behaviour of the stock JupyterLab left and right sidebars
+
+- log: 2026-12-20T11:16:32Z @kj category created
+
+- [x] `DEF-SIDE-12-TOC-ICON` **Table of contents offered with nothing to list** - MEDIUM; The table of contents icon and panel stay available in the sidebar when no notebook, Markdown or other file with headings is active; the panel then shows only No Headings. Expected: without an eligible active tab the icon is disabled in place and the panel is not shown
+  - evidence: toc-visibility patch: icon disabled in place and panel not shown without an eligible tab; Galata 39/39, Jest 224, pytest 238; review round 2 SHIP, wf_40d41e65-f9c
+  - related: ACC-PATCH-82-TOC-DISABLED
+  - repro: Close every notebook and text file, keep one terminal or web page tab: the sidebar still shows the list icon and a click opens an empty panel
+  - test-tags: UNIT, FUNCTIONAL
+  - root-cause: 2026-12-20T11:16:32Z @kj stock @jupyterlab/toc-extension 4.6.7 adds the panel to the left sidebar once at startup, with no condition; on a tab with no headings provider it only sets the panel model to null
+  - log: 2026-12-20T11:16:32Z @kj added
+  - log: 2026-12-20T12:25:44Z @kj edited text "The table of contents icon and panel stay in the sidebar when no notebook, Markdown or other file with headings is open; the panel then shows only No Headings. Expected: icon and panel are offered only with an eligible file open" -> "The table of contents icon and panel stay available in the sidebar when no notebook, Markdown or other file with headings is active; the panel then shows only No Headings. Expected: without an eligible active tab the icon is disabled in place and the panel is not shown"
+  - log: 2026-12-20T16:47:31Z @kj closed
+- [x] `DEF-SIDE-14-TOC-RELOAD` **Table of contents does not return after a page reload** - MINOR; With the panel replaced on a terminal or web page tab, a page reload loses the replacement state: the next notebook shows the file browser and the user must click the icon; stock keeps the table of contents open. Expected: it returns after the reload too
+  - evidence: saved layout names the table of contents while it is replaced; Galata reload test of ACC-PATCH-83-TOC-PANEL passed, full suite 39/39; five Jest tests fail without the change; review round 2 SHIP, wf_40d41e65-f9c
+  - root-cause: 2026-12-20T14:22:00Z @kj the replacement state lives in a variable of the installed patch, while the saved layout names the replacement panel as the open one; after a reload nothing records that the table of contents was open
+  - related: ACC-PATCH-83-TOC-PANEL
+  - repro: open the table of contents on a notebook, switch to a terminal, wait 3 s, reload the page, click the notebook tab: file browser shown instead of the table of contents
+  - test-tags: UNIT, FUNCTIONAL
+  - log: 2026-12-20T14:21:01Z @kj added
+  - log: 2026-12-20T16:47:31Z @kj closed
+  - log: 2026-12-20T16:47:56Z @kj edited evidence "saved layout names the table of contents while it is replaced; Galata reload test of ACC-PATCH-83 passed, full suite 39/39; five Jest tests fail without the change; review round 2 SHIP, wf_40d41e65-f9c" -> "saved layout names the table of contents while it is replaced; Galata reload test of ACC-PATCH-83-TOC-PANEL passed, full suite 39/39; five Jest tests fail without the change; review round 2 SHIP, wf_40d41e65-f9c"
 

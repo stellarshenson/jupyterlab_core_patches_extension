@@ -562,3 +562,67 @@ One settings switch per patch; false returns before patching; all default true.
   - test-tags: MANUAL
   - log: 2026-12-16T19:42:37Z @kj added
   - log: 2026-12-16T20:42:38Z @kj closed
+- [x] `ACC-PATCH-82-TOC-DISABLED` **Table of contents icon disabled without an eligible file** - HIGH; While the active tab has no table of contents provider (terminal, web page, launcher) or no tab is open, the icon stays in its position, is dimmed like a disabled JupyterLab button and is marked disabled for screen readers; no other sidebar icon moves
+  - evidence: Jest toc-visibility 35/35; Galata test of the same id checks opacity 0.4, aria-disabled and equal icon positions on launcher, notebook, web page, terminal and no tab; full suite 39/39 on 2026-12-20; screenshots of both states checked
+  - test: open a terminal and a notebook, switch between them: the list icon is dimmed on the terminal, normal on the notebook, and every sidebar icon keeps its position
+  - test-tags: UNIT, FUNCTIONAL
+  - mechanism: 2026-12-20T12:25:43Z @kj a class on the panel title dims the tab and aria-disabled marks it while ITableOfContentsTracker.get(shell.currentWidget) is null; the tab is never hidden or removed
+  - mechanism: 2026-12-20T11:36:23Z @kj title class lm-mod-hidden on the panel tab while ITableOfContentsTracker.get(shell.currentWidget) is null; the panel stays attached
+  - log: 2026-12-20T11:36:23Z @kj added
+  - log: 2026-12-20T12:25:41Z @kj renamed code "TOC-HIDE" -> "TOC-DISABLED"
+  - log: 2026-12-20T12:25:42Z @kj edited title "Table of contents icon hidden without an eligible file" -> "Table of contents icon disabled without an eligible file"; text "While the active tab has no table of contents provider (terminal, web page, launcher) or no tab is open, the sidebar shows no table of contents icon, and the arrow keys in the activity bar move past its position" -> "While the active tab has no table of contents provider (terminal, web page, launcher) or no tab is open, the icon stays in its position, is dimmed like a disabled JupyterLab button and is marked disabled for screen readers; no other sidebar icon moves"; test "open a terminal and a notebook, make the terminal active: the list icon is not in the sidebar; arrow down from the icon above reaches the icon below" -> "open a terminal and a notebook, switch between them: the list icon is dimmed on the terminal, normal on the notebook, and every sidebar icon keeps its position"
+  - log: 2026-12-20T16:47:28Z @kj closed
+- [x] `ACC-PATCH-83-TOC-PANEL` **Open table of contents panel is replaced and returns** - HIGH; When the active tab becomes ineligible, the first other panel of that sidebar replaces the open panel at the same width; focus stays in the active tab; the panel returns with the next eligible tab, also after a page reload, unless the user chose another panel or collapsed the sidebar
+  - evidence: Jest saved layout and panel cases; Galata: width unchanged, typed keys reach the terminal, panel returns, also after a page reload; full suite 39/39 on 2026-12-20; review round 2 SHIP, wf_40d41e65-f9c
+  - test: open the panel on a notebook, switch to a terminal and type: file browser shown, keys reach the terminal; switch back: the panel is back; repeat with a page reload on the terminal
+  - test-tags: UNIT, FUNCTIONAL
+  - mechanism: 2026-12-20T16:47:28Z @kj sets the side tab bar currentTitle directly, because shell.activateById moves focus into the sidebar; while the panel is replaced, the wrapped dehydrate of the side bar handlers names the table of contents as the open panel in the saved layout
+  - log: 2026-12-20T11:36:23Z @kj added
+  - log: 2026-12-20T14:22:26Z @kj edited text "If the panel is open when the active tab becomes ineligible, the first other panel of that sidebar replaces it at the same width and keyboard focus stays in the active tab; the panel returns with the next eligible tab unless the user chose another panel or collapsed the sidebar" -> "When the active tab becomes ineligible, the first other panel of that sidebar replaces the open panel at the same width; focus stays in the active tab; the panel returns with the next eligible tab, also after a page reload, unless the user chose another panel or collapsed the sidebar"; test "open the panel on a notebook, switch to a terminal and type, switch back: file browser shown, keys reach the terminal, then the panel is back" -> "open the panel on a notebook, switch to a terminal and type: file browser shown, keys reach the terminal; switch back: the panel is back; repeat with a page reload on the terminal"
+  - log: 2026-12-20T16:47:28Z @kj mechanism updated "2026-12-20T11:36:23Z @kj sets the side tab bar currentTitle directly, because shell.activateById moves focus into the sidebar" -> "sets the side tab bar currentTitle directly, because shell.activateById moves focus into the sidebar; while the panel is replaced, the wrapped dehydrate of the side bar handlers names the table of contents as the open panel in the saved layout"
+  - log: 2026-12-20T16:47:28Z @kj closed
+- [x] `ACC-PATCH-84-TOC-COMMAND` **No command opens the disabled table of contents** - MEDIUM; While the icon is disabled, the View menu entry is disabled, Ctrl+Shift+K and the panel's own Alt+number do nothing, and Ctrl+B opens a collapsed sidebar with another panel; Alt+number keeps its stock numbering for every other panel
+  - evidence: Jest isEnabled and redirect cases; Galata checks the View entry, Ctrl+Shift+K, Ctrl+B, the panel's Alt+number and Alt+number of the other panels; full suite 39/39 on 2026-12-20
+  - test: with a terminal active press each shortcut and open the View menu: the panel never appears and the entry is disabled
+  - test-tags: UNIT, FUNCTIONAL
+  - mechanism: 2026-12-20T12:25:44Z @kj commands.isEnabled is false for toc:show-panel and for application:toggle-sidebar-widget with the panel's side and index; a selection by any other route is switched to another panel
+  - mechanism: 2026-12-20T11:36:23Z @kj wraps commands.isEnabled for toc:show-panel; any other route that selects the hidden tab is switched to another panel
+  - log: 2026-12-20T11:36:23Z @kj added
+  - log: 2026-12-20T12:25:42Z @kj edited title "No command opens the hidden table of contents" -> "No command opens the disabled table of contents"; text "While the icon is hidden, the View menu entry is disabled, and Ctrl+Shift+K, Ctrl+B and Alt+number never show the table of contents panel; Alt+number keeps its stock numbering for every other panel" -> "While the icon is disabled, the View menu entry is disabled, Ctrl+Shift+K and the panel's own Alt+number do nothing, and Ctrl+B opens a collapsed sidebar with another panel; Alt+number keeps its stock numbering for every other panel"
+  - log: 2026-12-20T16:47:29Z @kj closed
+- [x] `ACC-PATCH-85-TOC-SWITCH` **Table of contents visibility patch has a switch** - MEDIUM; The patch runs only under settings key jupyterlab_toc_visibility_fix, default true; false at load leaves stock JupyterLab with the icon always enabled
+  - evidence: Jest: schema default true, nothing changed with the switch off; Galata loads with false and true on a terminal; full suite 39/39 on 2026-12-20
+  - test: load the lab with jupyterlab_toc_visibility_fix false and a terminal active: the icon is enabled and opens the panel; with true it is disabled
+  - test-tags: UNIT, FUNCTIONAL
+  - mechanism: 2026-12-20T11:36:23Z @kj one boolean in the shared schema, read by isPatchEnabled before anything is installed
+  - log: 2026-12-20T11:36:23Z @kj added
+  - log: 2026-12-20T12:25:42Z @kj edited title "Table of contents visibility patch has a switch" -> "Table of contents visibility patch has a switch"; text "The patch runs only under settings key jupyterlab_toc_visibility_fix, default true; false at load leaves stock JupyterLab with the icon always in the sidebar" -> "The patch runs only under settings key jupyterlab_toc_visibility_fix, default true; false at load leaves stock JupyterLab with the icon always enabled"; test "load the lab with jupyterlab_toc_visibility_fix false and a terminal active: the icon is present; with true it is not" -> "load the lab with jupyterlab_toc_visibility_fix false and a terminal active: the icon is enabled and opens the panel; with true it is disabled"
+  - log: 2026-12-20T16:47:29Z @kj closed
+- [x] `ACC-PATCH-86-TOC-DOCS` **Table of contents visibility patch documented** - LOW; docs/toc-visibility.md states the switch, plugin id, patched members, guard, source file, limits and tests; the README lists the patch and the package, README and plugin descriptions count sixteen patches
+  - evidence: docs page, README row and the sixteen counts read against code and schema by the verifier and again after the reload fix, wf_28e8025c-b21 and wf_2ec3a048-1dd
+  - test: read docs/toc-visibility.md and the README row against the code and schema
+  - test-tags: MANUAL
+  - log: 2026-12-20T11:36:23Z @kj added
+  - log: 2026-12-20T16:47:29Z @kj closed
+- [x] `ACC-PATCH-87-TOC-REMOVE` **Table of contents visibility patch is removable** - MEDIUM; All patch logic sits in one new module and one new stylesheet; shared files carry only additive registration lines; docs/toc-visibility.md lists every removal step so the patch can be deleted or switched off any time
+  - evidence: removal list followed in a scratch copy: eight shared files identical to commit ea02bb7, no reference left, tsc exit 0, make test exit 0 with Jest 189 and pytest 238
+  - test: delete the module and the lines the Removal list names and run make test; the extension still builds and the stock sidebar returns
+  - test-tags: MANUAL
+  - log: 2026-12-20T11:36:23Z @kj added
+  - log: 2026-12-20T12:25:42Z @kj edited title "Table of contents visibility patch is one removable module" -> "Table of contents visibility patch is removable"; text "All patch logic sits in one new module; shared files carry only additive registration lines; docs/toc-visibility.md lists every removal step so the patch can be deleted or switched off any time" -> "All patch logic sits in one new module and one new stylesheet; shared files carry only additive registration lines; docs/toc-visibility.md lists every removal step so the patch can be deleted or switched off any time"
+  - log: 2026-12-20T16:47:30Z @kj closed
+- [x] `ACC-PATCH-88-TOC-SHOW` **Table of contents icon enabled for an eligible file** - HIGH; While the active tab is a notebook, a Markdown preview, a Markdown, LaTeX or Python file in the editor, or another file with a registered provider, the icon is enabled and the panel lists the headings, also after a reload; no headings keeps the icon enabled
+  - evidence: Galata opens a notebook, Markdown preview, Markdown, LaTeX and Python files and a file without headings, then reloads: icon enabled, panel opens; Jest eligibility cases; full suite 39/39 on 2026-12-20
+  - test: make a notebook, then a Markdown preview, then a .py file active, then reload: the icon is enabled each time and a click opens the panel
+  - test-tags: UNIT, FUNCTIONAL
+  - mechanism: 2026-12-20T11:36:40Z @kj eligibility comes from the stock tracker, with no list of file types in the patch
+  - log: 2026-12-20T11:36:40Z @kj added
+  - log: 2026-12-20T12:25:43Z @kj edited title "Table of contents icon shown for an eligible file" -> "Table of contents icon enabled for an eligible file"; text "While the active tab is a notebook, a Markdown preview, a Markdown, LaTeX or Python file in the editor, or another file with a registered provider, the icon is in its stock position and the panel lists the headings, also after a reload; no headings keeps the icon" -> "While the active tab is a notebook, a Markdown preview, a Markdown, LaTeX or Python file in the editor, or another file with a registered provider, the icon is enabled and the panel lists the headings, also after a reload; no headings keeps the icon enabled"; test "make a notebook, then a Markdown preview, then a .py file active, then reload: the icon is present each time" -> "make a notebook, then a Markdown preview, then a .py file active, then reload: the icon is enabled each time and a click opens the panel"
+  - log: 2026-12-20T16:47:30Z @kj closed
+- [x] `ACC-PATCH-89-TOC-CLICK` **Disabled table of contents icon cannot be selected** - HIGH; While the icon is disabled, a click on it, or Enter or Space with keyboard focus on it, changes nothing: the open panel stays, a collapsed sidebar stays collapsed, and the icon shows no hover or selected look
+  - evidence: Jest press and key cases; Galata clicks the disabled icon with the sidebar open and collapsed, presses Enter and Space on it, checks focus and hover look; full suite 39/39 on 2026-12-20
+  - test: with a terminal active click the dimmed icon, then focus it and press Enter and Space, with the sidebar open and collapsed: nothing changes
+  - test-tags: UNIT, FUNCTIONAL
+  - mechanism: 2026-12-20T12:25:43Z @kj the side tab bar ignores the primary press and the activation keys on the disabled tab before Lumino selects it
+  - log: 2026-12-20T12:25:43Z @kj added
+  - log: 2026-12-20T16:47:30Z @kj closed
