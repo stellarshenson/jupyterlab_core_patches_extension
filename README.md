@@ -79,7 +79,7 @@ The diagram shows ten discrete extensions consolidating into one extension: one 
 
 ## Installation
 
-Requires JupyterLab 4.6 or later.
+Requires JupyterLab 4.7.0 or later.
 
 ```bash
 pip install jupyterlab_core_patches_extension

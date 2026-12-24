@@ -24,7 +24,7 @@ jobs:
         python_version: '3.13'
 
     - name: Install dependencies
-      run: python -m pip install -U "jupyterlab>=4.6,<5"
+      run: python -m pip install -U "jupyterlab>=4.7,<5"
 
     - name: Lint the extension
       run: |
@@ -90,7 +90,7 @@ jobs:
         sudo rm -rf $(which node)
         sudo rm -rf $(which node)
 
-        pip install "jupyterlab>=4.6,<5" jupyterlab_core_patches_extension*.whl
+        pip install "jupyterlab>=4.7,<5" jupyterlab_core_patches_extension*.whl
 
 
         jupyter server extension list
@@ -125,7 +125,7 @@ jobs:
     - name: Install the extension
       run: |
         set -eux
-        python -m pip install "jupyterlab>=4.6,<5" "jupyter-server-proxy>=4.6,<5" jupyterlab_core_patches_extension*.whl
+        python -m pip install "jupyterlab>=4.7,<5" jupyterlab_core_patches_extension*.whl "jupyter-server-proxy>=4.6,<5"
 
     - name: Install dependencies
       working-directory: ui-tests
@@ -144,13 +144,13 @@ jobs:
     - name: Install browser
       run: |
         set -eux
-        jlpm playwright install chromium
+        jlpm playwright install chromium # headed run below, template-sync: keep
       working-directory: ui-tests
 
     - name: Execute integration tests
       working-directory: ui-tests
       run: |
-        xvfb-run -a jlpm playwright test --headed
+        xvfb-run -a jlpm playwright test --headed # headless Chromium hides the scroll reset, template-sync: keep
 
     - name: Upload Playwright Test report
       if: always()
