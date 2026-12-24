@@ -1,8 +1,9 @@
 import { expect, IJupyterLabPageFixture, test } from '@jupyterlab/galata';
 
 /**
- * The reset this patch repairs happens in headed Chrome only: headless Chrome
- * keeps the frame offset across display:none, so a headless run cannot fail.
+ * The reset on a tab switch happens in headed Chrome only, and only when the
+ * shell hides tabs with display:none: headless Chrome keeps the frame offset,
+ * so a headless run cannot fail.
  * The spec is therefore headed and needs a display, such as xvfb-run.
  */
 test.use({ headless: false });
@@ -54,6 +55,23 @@ async function waitForApp(page: IJupyterLabPageFixture): Promise<void> {
   await page.evaluate(async () => {
     await (window as any).jupyterapp.started;
   });
+}
+
+/**
+ * Set how the shell hides a tab. JupyterLab 4.7 changed the default from
+ * `display` to `contentVisibility`, which keeps the offset of a hidden frame.
+ * The reload in `setSwitch` applies the value.
+ */
+async function setHiddenMode(
+  page: IJupyterLabPageFixture,
+  hiddenMode: string
+): Promise<void> {
+  await page.evaluate(async (hiddenMode: string) => {
+    await (window as any).jupyterapp.serviceManager.settings.save(
+      '@jupyterlab/application-extension:shell',
+      JSON.stringify({ hiddenMode })
+    );
+  }, hiddenMode);
 }
 
 /**
@@ -222,44 +240,52 @@ async function waitForTallFrame(
 }
 
 test.describe('web switch-tab scrolling patch', () => {
-  test('keeps the frame position across a tab switch, a frame reload and a page reload', async ({
-    page
-  }) => {
-    await setSwitch(page, SWITCH_KEY, true);
-    const urls = await mockPages(page);
+  for (const { mode, hiddenY } of [
+    { mode: 'display', hiddenY: 0 },
+    { mode: 'contentVisibility', hiddenY: SCROLL_Y }
+  ]) {
+    test(`keeps the frame position across a tab switch, a frame reload and a page reload (${mode})`, async ({
+      page
+    }) => {
+      await setHiddenMode(page, mode);
+      await setSwitch(page, SWITCH_KEY, true);
+      const urls = await mockPages(page);
 
-    await openWebTab(page, 'web-scroll-target', 'Scroll target', urls.target);
-    await waitForTallFrame(page, TARGET_FILE);
-    await scrollFrame(page, TARGET_FILE, SCROLL_Y);
-    await expect.poll(() => frameScrollY(page, TARGET_FILE)).toBe(SCROLL_Y);
+      await openWebTab(page, 'web-scroll-target', 'Scroll target', urls.target);
+      await waitForTallFrame(page, TARGET_FILE);
+      await scrollFrame(page, TARGET_FILE, SCROLL_Y);
+      await expect.poll(() => frameScrollY(page, TARGET_FILE)).toBe(SCROLL_Y);
 
-    // Opening the second tab hides the first. In headed Chrome the hidden
-    // frame reads 0; that reset is the precondition for the restore below.
-    await openWebTab(page, 'web-scroll-other', 'Scroll other', urls.other);
-    await waitForTallFrame(page, OTHER_FILE);
-    await expect.poll(() => frameScrollY(page, TARGET_FILE)).toBe(0);
+      // Opening the second tab hides the first. In headed Chrome a frame hidden
+      // with display:none reads 0; that reset is the precondition for the
+      // restore below.
+      await openWebTab(page, 'web-scroll-other', 'Scroll other', urls.other);
+      await waitForTallFrame(page, OTHER_FILE);
+      await expect.poll(() => frameScrollY(page, TARGET_FILE)).toBe(hiddenY);
 
-    await activateWebTab(page, 'Scroll target');
-    await expect.poll(() => frameScrollY(page, TARGET_FILE)).toBe(SCROLL_Y);
+      await activateWebTab(page, 'Scroll target');
+      await expect.poll(() => frameScrollY(page, TARGET_FILE)).toBe(SCROLL_Y);
 
-    // A frame document that reloads returns to its previous position.
-    await reloadFrame(page, TARGET_FILE);
-    await waitForTallFrame(page, TARGET_FILE);
-    await expect.poll(() => frameScrollY(page, TARGET_FILE)).toBe(SCROLL_Y);
+      // A frame document that reloads returns to its previous position.
+      await reloadFrame(page, TARGET_FILE);
+      await waitForTallFrame(page, TARGET_FILE);
+      await expect.poll(() => frameScrollY(page, TARGET_FILE)).toBe(SCROLL_Y);
 
-    // A full JupyterLab reload keeps the position in sessionStorage. The tab
-    // is opened again with the same URL, as a workspace restore would.
-    await page.reload();
-    await page.locator('#main').waitFor();
-    await waitForApp(page);
-    await openWebTab(page, 'web-scroll-target', 'Scroll target', urls.target);
-    await waitForTallFrame(page, TARGET_FILE);
-    await expect.poll(() => frameScrollY(page, TARGET_FILE)).toBe(SCROLL_Y);
-  });
+      // A full JupyterLab reload keeps the position in sessionStorage. The tab
+      // is opened again with the same URL, as a workspace restore would.
+      await page.reload();
+      await page.locator('#main').waitFor();
+      await waitForApp(page);
+      await openWebTab(page, 'web-scroll-target', 'Scroll target', urls.target);
+      await waitForTallFrame(page, TARGET_FILE);
+      await expect.poll(() => frameScrollY(page, TARGET_FILE)).toBe(SCROLL_Y);
+    });
+  }
 
   test('leaves the frame at the top when the switch is off', async ({
     page
   }) => {
+    await setHiddenMode(page, 'display');
     await setSwitch(page, SWITCH_KEY, false);
     const urls = await mockPages(page);
 

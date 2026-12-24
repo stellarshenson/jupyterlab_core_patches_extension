@@ -2,6 +2,13 @@
 
 Keeps the scroll position of an iframe tab across a tab switch, a frame refresh and a full page reload. Headed Chrome drops the scroll offset of an iframe document when its tab is hidden with `display: none` and shows the document at the top when the tab returns. The document is not reloaded and no page code moves the scroll, so the position is recorded before the hide and put back after the show.
 
+JupyterLab 4.7 changed the default of the shell setting `hiddenMode` from `display` to `contentVisibility`. The effect of the patch depends on that setting:
+
+| Event            | `display`, default in 4.6                | `contentVisibility`, default in 4.7      |
+| ---------------- | ---------------------------------------- | ---------------------------------------- |
+| Tab switch       | Stock returns to the top, patch restores | Stock keeps the position                 |
+| Full page reload | Stock returns to the top, patch restores | Stock returns to the top, patch restores |
+
 - **Switch**: `jupyterlab_web_switch_tab_scrolling_fix`, boolean, default `true`; a change applies on the next page reload
 - **Plugin id**: `@stellarshenson/jupyterlab-core-patches-extension:web-switch-tab-scrolling`
 - **Patched member**: the `ILabShell.currentChanged` connection and the activated widget's own `hide` method, wrapped once per widget; no prototype member is wrapped
