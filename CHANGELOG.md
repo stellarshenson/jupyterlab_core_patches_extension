@@ -2,6 +2,18 @@
 
 <!-- <START NEW CHANGELOG ENTRY> -->
 
+## [1.0.50] - 2026-12-24
+
+### Changed
+
+- The minimum JupyterLab version is now 4.7.0, before it was 4.6; the sixteen patches and their switches behave as in 1.0.48
+- `docs/web-switch-tab-scrolling.md` states what the web tab scrolling patch does in each JupyterLab hidden mode: JupyterLab 4.7 hides an inactive tab with `contentVisibility` by default, which keeps the scroll position on a tab switch, and the patch is still needed to keep it after a page reload
+- Upgrade to extension template v4.7.0
+
+### Fixed
+
+- The browser tests of the web tab scrolling patch set the hidden mode they check, so they pass on JupyterLab 4.7
+
 ## [1.0.48] - 2026-12-20
 
 ### Added
