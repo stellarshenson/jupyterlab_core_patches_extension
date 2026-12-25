@@ -1,6 +1,6 @@
 {
     "name": "@stellarshenson/jupyterlab-core-patches-extension",
-    "version": "1.0.50",
+    "version": "1.0.51",
     "description": "One JupyterLab extension carrying sixteen upstream core patches, each switchable from Settings",
     "keywords": [
         "jupyter",
