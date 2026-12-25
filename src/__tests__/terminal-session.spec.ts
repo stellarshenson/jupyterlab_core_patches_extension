@@ -93,6 +93,7 @@ function fakeTerminal(name = '1') {
     isDisposed: false
   };
   session.connectionStatusChanged = new Signal<any, string>(session);
+  session.messageReceived = new Signal<any, unknown>(session);
   let current: unknown = send;
   let wraps = 0;
   Object.defineProperty(session, 'send', {

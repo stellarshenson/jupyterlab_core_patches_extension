@@ -8,6 +8,8 @@ import { ITerminalTracker } from '@jupyterlab/terminal';
 
 import { isPatchEnabled } from '../patches';
 import { requestAPI } from './restore-terminals/request';
+// Activation connects to the tracker before the first terminal is restored.
+// eslint-disable-next-line jupyter/prefer-lazy-imports
 import { registerRestore } from './terminal-session';
 
 /**

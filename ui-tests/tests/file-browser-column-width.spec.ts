@@ -84,10 +84,11 @@ async function applyStaleWidth(
   }, PATCH_MARKER);
 }
 
-test.beforeEach(async ({ page }) => {
-  await page.goto();
-  await page.contents.uploadContent('alpha', 'text', 'alpha.txt');
-  await page.contents.uploadContent('beta', 'text', 'beta.txt');
+// A page load opens the test folder when the workspace is saved, and the server
+// root, which lists the test folder, when it is not. Both listings have an item.
+test.beforeEach(async ({ page, tmpPath }) => {
+  await page.contents.uploadContent('alpha', 'text', `${tmpPath}/alpha.txt`);
+  await page.contents.uploadContent('beta', 'text', `${tmpPath}/beta.txt`);
   await page.locator(ITEM_TEXT).first().waitFor();
 });
 

@@ -5,11 +5,11 @@ to idle terminals, strips terminal queries from a buffer replay, and repaints a
 full-screen program after a client reattaches. The frontend half holds back the
 size of an unopened xterm until its tab is first shown, so the PTY keeps its
 real size, then steps the PTY once so the running program repaints at the
-fitted size.
+fitted size. Ahead of a buffer replay this half sends the PTY size, so that
+unopened xterm reads the replay at the size the program drew it for.
 
 The source project is ``jupyterlab_terminal_cpr_escape_fix``; the patch logic is
-ported with the clear-before-replay step removed. The switch gate, the settings
-source, the import paths and that removal are the only changes.
+ported with the clear-before-replay step removed.
 """
 
 import logging
@@ -144,7 +144,8 @@ REPLAY_QUERY = re.compile(
 # narrower, not wider: a program that writes to the last column wraps when the
 # PTY is wider. No step while the foreground process group is one shell alone
 # (a shell at its prompt); a shell with a child in its own process group runs a
-# program without job control and is stepped.
+# program without job control and is stepped. No step after a complete replay
+# that the client read at the PTY size: its screen is already right.
 _BOUNCE_DELAY = 0.4  # let client geometry settle before the step
 _BOUNCE_STEP = 0.12  # pause between the narrow write and the restore
 _BOUNCE_DEBOUNCE = 5.0  # min seconds between steps on the same terminal
@@ -229,6 +230,27 @@ def _shell_at_prompt(term) -> bool:
         return False
 
 
+def _send_pty_size(socket):
+    """Send the PTY's rows and columns to the client as a ``pty_size`` message.
+
+    The third value is True when the replay that follows is complete: terminado
+    dropped no entry of its buffer, so the replay holds the whole output of the
+    session. Stock JupyterLab ignores the message type. Nothing is sent when
+    the size cannot be read.
+
+    Returns:
+        The size as (rows, columns) ahead of a complete replay, otherwise None
+    """
+    try:
+        rows, cols = socket.terminal.ptyproc.getwinsize()
+    except Exception:
+        return None
+    buffer = socket.terminal.read_buffer
+    complete = len(buffer) < buffer.maxlen
+    socket.send_json_message(["pty_size", rows, cols, complete])
+    return (rows, cols) if complete else None
+
+
 def _make_winsize_bounce(term, schedule):
     """Return a function that sets a PTY one column narrower and back.
 
@@ -271,9 +293,10 @@ def patch_term_socket(server_app):
     Installs the response filter on ``TermSocket.on_pty_read`` and the replay
     and repaint steps on ``TermSocket.open``. Both wrappers read the switch
     through :func:`patch_enabled` on every call and fall through to the
-    original handler when the switch is off. The repaint step additionally
-    reads ``redrawBackgroundTerminals`` on every attach. A second call for the
-    same class returns before it wraps a second time.
+    original handler when the switch is off. The size message ahead of the
+    replay and the repaint step additionally read ``redrawBackgroundTerminals``
+    on every attach. A second call for the same class returns before it wraps a
+    second time.
 
     Args:
         server_app: The JupyterLab application passed to the server extension
@@ -354,11 +377,16 @@ def patch_term_socket(server_app):
             _original_open(self, url_component)
             return
 
+        complete_at = None  # the PTY size ahead of a complete replay
+
         if DEFAULTS["suppress_buffer_replay"]:
             self.on_pty_read = lambda text: None
         elif DEFAULTS["strip_replay_queries"]:
 
             def replay(text):
+                nonlocal complete_at
+                if patch_enabled(server_app, REDRAW_OPTION):
+                    complete_at = _send_pty_size(self)
                 # the replay still goes through the response filter on the class
                 type(self).on_pty_read(
                     self, _replay_steps(text, self.terminal.ptyproc)
@@ -389,12 +417,22 @@ def patch_term_socket(server_app):
                     del _last_bounce[stale]
                 _last_bounce[key] = now
                 if reattach:
-                    IOLoop.current().call_later(
-                        _BOUNCE_DELAY,
-                        _make_winsize_bounce(
-                            self.terminal.ptyproc, IOLoop.current().call_later
-                        ),
+                    bounce = _make_winsize_bounce(
+                        self.terminal.ptyproc, IOLoop.current().call_later
                     )
+
+                    def repaint():
+                        # A complete replay read at the PTY size is the right
+                        # screen; a step would make a program such as Claude
+                        # Code erase the lines above it. A client that sent no
+                        # size yet has not shown the terminal and has that size.
+                        if complete_at is None or tuple(self.size) not in (
+                            (None, None),
+                            complete_at,
+                        ):
+                            bounce()
+
+                    IOLoop.current().call_later(_BOUNCE_DELAY, repaint)
 
     TermSocket.open = _patched_open
     if DEFAULTS["suppress_buffer_replay"]:

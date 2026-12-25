@@ -24,6 +24,16 @@ const FITTED_SIZE = { type: 'set_size', content: [63, 177, 903, 1270] };
 const STEPPED_SIZE = { type: 'set_size', content: [63, 176, 903, 1270] };
 
 /**
+ * The size of the xterm after a real resize during a repaint step.
+ */
+const RESIZED_SIZE = { type: 'set_size', content: [63, 120, 903, 860] };
+
+/**
+ * The PTY size the server sends before a buffer replay: rows, then columns.
+ */
+const PTY_SIZE = { type: 'pty_size', content: [63, 177] };
+
+/**
  * A message the shell receives as typed input.
  */
 const STDIN = { type: 'stdin', content: ['ls\r'] };
@@ -51,6 +61,7 @@ function fakeTerminal(name = RESTORED_NAME, connectionStatus = 'connected') {
   const processMessage = jest.fn();
   const session: any = { send, name, connectionStatus, isDisposed: false };
   session.connectionStatusChanged = new Signal<any, string>(session);
+  session.messageReceived = new Signal<any, unknown>(session);
   const reconnect = jest.fn(() => {
     session.connectionStatus = 'connecting';
     return Promise.resolve();
@@ -75,6 +86,20 @@ function open(terminal: any): void {
   const element = document.createElement('div');
   element.className = 'terminal xterm';
   terminal.node.appendChild(element);
+}
+
+/**
+ * What the widget does once the xterm.js modules load: set `_term`, run
+ * `_initializeTerm`, then write the text it collected. `log` lists each
+ * resize and write of the xterm in order.
+ */
+function createXterm(terminal: any, collected: string, log: unknown[]): void {
+  terminal._term = {
+    resize: (cols: number, rows: number) => log.push({ cols, rows }),
+    write: (text: string) => log.push(text)
+  };
+  terminal._initializeTerm();
+  terminal._term.write(collected);
 }
 
 /**
@@ -255,17 +280,15 @@ describe('terminal CPR escape plugin', () => {
       terminal.session.send(UNFITTED_SIZE);
       open(terminal);
       terminal.session.send(FITTED_SIZE);
-
-      expect(send.mock.calls).toEqual([[FITTED_SIZE], [STEPPED_SIZE]]);
-      jest.advanceTimersByTime(120);
-      expect(send.mock.calls).toEqual([
-        [FITTED_SIZE],
-        [STEPPED_SIZE],
-        [FITTED_SIZE]
-      ]);
-
       terminal.session.connectionStatus = 'connected';
       terminal.session.connectionStatusChanged.emit('connected');
+      expect(send.mock.calls).toEqual([[FITTED_SIZE]]);
+
+      // The first message tells whether the replay is complete.
+      terminal.session.messageReceived.emit({ type: 'stdout', content: ['a'] });
+      terminal.session.messageReceived.emit({ type: 'stdout', content: ['b'] });
+      expect(send.mock.calls).toEqual([[FITTED_SIZE], [STEPPED_SIZE]]);
+      jest.advanceTimersByTime(120);
 
       expect(send.mock.calls).toEqual([
         [FITTED_SIZE],
@@ -344,6 +367,88 @@ describe('terminal CPR escape plugin', () => {
         [FITTED_SIZE],
         [STEPPED_SIZE],
         [FITTED_SIZE]
+      ]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('keeps the show step for its full time when the widget repeats the size (ACC-PATCH-90)', async () => {
+    const { tracker, fire } = createTracker();
+    await activate(tracker, createRegistry(true));
+    jest.useFakeTimers();
+    try {
+      const { terminal, send } = fakeTerminal();
+      open(terminal);
+      fire({ content: terminal });
+
+      terminal.processMessage({ type: 'after-show' });
+      terminal.session.send(FITTED_SIZE);
+      jest.advanceTimersByTime(16);
+      terminal.session.send(FITTED_SIZE);
+      jest.advanceTimersByTime(103);
+      expect(send.mock.calls).toEqual([[FITTED_SIZE], [STEPPED_SIZE]]);
+
+      jest.advanceTimersByTime(1);
+      expect(send.mock.calls).toEqual([
+        [FITTED_SIZE],
+        [STEPPED_SIZE],
+        [FITTED_SIZE]
+      ]);
+
+      terminal.session.send(FITTED_SIZE);
+      expect(send).toHaveBeenCalledTimes(4);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('keeps the first-show step for its full time when the widget repeats the size (ACC-PATCH-90)', async () => {
+    const { tracker, fire } = createTracker();
+    await activate(tracker, createRegistry(true));
+    jest.useFakeTimers();
+    try {
+      const { terminal, send } = fakeTerminal();
+      fire({ content: terminal });
+
+      terminal.processMessage({ type: 'after-show' });
+      open(terminal);
+      terminal.session.send(FITTED_SIZE);
+      jest.advanceTimersByTime(16);
+      terminal.session.send(FITTED_SIZE);
+      expect(send.mock.calls).toEqual([[FITTED_SIZE], [STEPPED_SIZE]]);
+
+      jest.advanceTimersByTime(104);
+      expect(send.mock.calls).toEqual([
+        [FITTED_SIZE],
+        [STEPPED_SIZE],
+        [FITTED_SIZE]
+      ]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('keeps a real resize that arrives during the step (ACC-PATCH-91)', async () => {
+    const { tracker, fire } = createTracker();
+    await activate(tracker, createRegistry(true));
+    jest.useFakeTimers();
+    try {
+      const { terminal, send } = fakeTerminal();
+      open(terminal);
+      fire({ content: terminal });
+
+      terminal.processMessage({ type: 'after-show' });
+      terminal.session.send(FITTED_SIZE);
+      jest.advanceTimersByTime(50);
+      terminal.session.send(RESIZED_SIZE);
+      expect(send).toHaveBeenLastCalledWith(RESIZED_SIZE);
+
+      jest.advanceTimersByTime(1000);
+      expect(send.mock.calls).toEqual([
+        [FITTED_SIZE],
+        [STEPPED_SIZE],
+        [RESIZED_SIZE]
       ]);
     } finally {
       jest.useRealTimers();
@@ -493,6 +598,31 @@ describe('terminal reconnect', () => {
       expect(send.mock.calls).toEqual([[STEPPED_SIZE]]);
       jest.advanceTimersByTime(120);
       expect(send.mock.calls).toEqual([[STEPPED_SIZE], [FITTED_SIZE]]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('keeps the reconnect step for its full time when a second drop starts it again (ACC-PATCH-90)', async () => {
+    const { tracker, fire } = createTracker();
+    await activate(tracker, createRegistry(true));
+    jest.useFakeTimers();
+    try {
+      const { terminal, send } = fakeTerminal('2', 'connected');
+      open(terminal);
+      fire({ content: terminal });
+      terminal.session.send(FITTED_SIZE);
+      send.mockClear();
+
+      terminal.session.connectionStatusChanged.emit('connected');
+      jest.advanceTimersByTime(60);
+      terminal.session.connectionStatusChanged.emit('connected');
+      terminal.session.send(FITTED_SIZE);
+      jest.advanceTimersByTime(119);
+      expect(send.mock.calls).toEqual([[STEPPED_SIZE], [STEPPED_SIZE]]);
+
+      jest.advanceTimersByTime(1);
+      expect(send).toHaveBeenLastCalledWith(FITTED_SIZE);
     } finally {
       jest.useRealTimers();
     }
@@ -730,5 +860,188 @@ describe('terminal size hold through the plugin', () => {
 
     expect(send.mock.calls).toEqual([[FITTED_SIZE]]);
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe('size of an unopened xterm (ACC-PATCH-92)', () => {
+  it('takes the PTY size that arrives before the xterm exists, ahead of the collected text', async () => {
+    const { tracker, fire } = createTracker();
+    await activate(tracker, createRegistry(true));
+    const { terminal, send } = fakeTerminal();
+    const initializeTerm = jest.fn();
+    terminal._initializeTerm = initializeTerm;
+    fire({ content: terminal });
+
+    terminal.session.messageReceived.emit(PTY_SIZE);
+    const log: unknown[] = [];
+    createXterm(terminal, 'replay', log);
+    terminal.session.send(UNFITTED_SIZE);
+
+    expect(initializeTerm).toHaveBeenCalledTimes(1);
+    expect(log).toEqual([{ cols: 177, rows: 63 }, 'replay']);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('takes the PTY size that arrives after the xterm exists, and again after a reconnect', async () => {
+    const { tracker, fire } = createTracker();
+    await activate(tracker, createRegistry(true));
+    const { terminal, send } = fakeTerminal();
+    terminal._initializeTerm = jest.fn();
+    fire({ content: terminal });
+    const log: unknown[] = [];
+    createXterm(terminal, '', log);
+
+    terminal.session.messageReceived.emit(PTY_SIZE);
+    terminal.session.messageReceived.emit({ type: 'stdout', content: ['a'] });
+    terminal.session.messageReceived.emit({
+      type: 'pty_size',
+      content: [50, 120]
+    });
+
+    expect(log).toEqual(['', { cols: 177, rows: 63 }, { cols: 120, rows: 50 }]);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('leaves the size of an opened xterm to the widget', async () => {
+    const { tracker, fire } = createTracker();
+    await activate(tracker, createRegistry(true));
+    const { terminal } = fakeTerminal();
+    terminal._initializeTerm = jest.fn();
+    fire({ content: terminal });
+    const log: unknown[] = [];
+    createXterm(terminal, 'replay', log);
+    open(terminal);
+    await flush();
+
+    terminal.session.messageReceived.emit(PTY_SIZE);
+
+    expect(log).toEqual(['replay']);
+  });
+
+  it('keeps 80 columns by 24 rows while redrawBackgroundTerminals is off (ACC-PATCH-94)', async () => {
+    const { tracker, fire } = createTracker();
+    await activate(tracker, createRegistry(true, false));
+    await flush();
+    const { terminal } = fakeTerminal();
+    terminal._initializeTerm = jest.fn();
+    fire({ content: terminal });
+
+    terminal.session.messageReceived.emit(PTY_SIZE);
+    const log: unknown[] = [];
+    createXterm(terminal, 'replay', log);
+    terminal.session.messageReceived.emit(PTY_SIZE);
+
+    expect(log).toEqual(['replay']);
+  });
+});
+
+describe('first show after a complete replay (ACC-PATCH-96)', () => {
+  /**
+   * The size message of a server whose replay holds the whole output.
+   */
+  const COMPLETE = { type: 'pty_size', content: [63, 177, true] };
+
+  /**
+   * Restore a terminal in a background tab, run `beforeShow`, open the xterm
+   * and send `size`; the sizes the session sent, the restore included.
+   */
+  async function firstShow(
+    beforeShow: (terminal: any) => void,
+    size = FITTED_SIZE
+  ): Promise<unknown[]> {
+    const { tracker, fire } = createTracker();
+    await activate(tracker, createRegistry(true));
+    jest.useFakeTimers();
+    try {
+      const { terminal, send } = fakeTerminal();
+      terminal._initializeTerm = jest.fn();
+      fire({ content: terminal });
+      createXterm(terminal, '', []);
+      beforeShow(terminal);
+      terminal.processMessage({ type: 'after-show' });
+      open(terminal);
+      terminal.session.send(size);
+      jest.advanceTimersByTime(1000);
+      return send.mock.calls.map(([message]) => message);
+    } finally {
+      jest.useRealTimers();
+    }
+  }
+
+  it('sends no step when the fitted size is the size of the replay', async () => {
+    expect(
+      await firstShow(({ session }) => session.messageReceived.emit(COMPLETE))
+    ).toEqual([FITTED_SIZE]);
+  });
+
+  it.each([
+    ['the server does not say that the replay is complete', PTY_SIZE],
+    [
+      'the replay lost its start',
+      { type: 'pty_size', content: [63, 177, false] }
+    ]
+  ])('steps when %s', async (_, message) => {
+    expect(
+      await firstShow(({ session }) => session.messageReceived.emit(message))
+    ).toEqual([FITTED_SIZE, STEPPED_SIZE, FITTED_SIZE]);
+  });
+
+  it('steps when the fitted size differs from the size of the replay', async () => {
+    expect(
+      await firstShow(
+        ({ session }) => session.messageReceived.emit(COMPLETE),
+        RESIZED_SIZE
+      )
+    ).toEqual([
+      RESIZED_SIZE,
+      { type: 'set_size', content: [63, 119, 903, 860] },
+      RESIZED_SIZE
+    ]);
+  });
+
+  it('steps when a reconnect replayed the session a second time', async () => {
+    expect(
+      await firstShow(({ session }) => {
+        session.messageReceived.emit(COMPLETE);
+        session.connectionStatusChanged.emit('connecting');
+        session.connectionStatusChanged.emit('connected');
+        session.messageReceived.emit(COMPLETE);
+      })
+    ).toEqual([FITTED_SIZE, STEPPED_SIZE, FITTED_SIZE]);
+  });
+
+  it('sends no step when the xterm opens before the connection', async () => {
+    const { tracker, fire } = createTracker();
+    await activate(tracker, createRegistry(true));
+    const { terminal, send } = fakeTerminal(RESTORED_NAME, 'connecting');
+    fire({ content: terminal });
+    open(terminal);
+    terminal.session.send(FITTED_SIZE);
+    terminal.session.connectionStatus = 'connected';
+    terminal.session.connectionStatusChanged.emit('connected');
+    terminal.session.messageReceived.emit(COMPLETE);
+    terminal.session.messageReceived.emit({ type: 'stdout', content: ['a'] });
+
+    expect(send.mock.calls).toEqual([[FITTED_SIZE]]);
+  });
+
+  it('steps at a later show', async () => {
+    const { tracker, fire } = createTracker();
+    await activate(tracker, createRegistry(true));
+    const { terminal, send } = fakeTerminal();
+    fire({ content: terminal });
+    terminal.session.messageReceived.emit(COMPLETE);
+    open(terminal);
+    terminal.session.send(FITTED_SIZE);
+    expect(send.mock.calls).toEqual([[FITTED_SIZE]]);
+
+    terminal.processMessage({ type: 'after-show' });
+    terminal.session.send(FITTED_SIZE);
+
+    expect(send.mock.calls).toEqual([
+      [FITTED_SIZE],
+      [FITTED_SIZE],
+      [STEPPED_SIZE]
+    ]);
   });
 });

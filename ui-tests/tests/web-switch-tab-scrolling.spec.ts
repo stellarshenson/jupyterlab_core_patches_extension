@@ -46,14 +46,16 @@ const TALL_PAGE = `<!doctype html>
 `;
 
 /**
- * Wait until the application has started. A manual reload bypasses Galata's
- * own readiness wait, and a web tab opened before the shell restores its layout
- * is deferred and never becomes current, so the patch never sees it.
+ * Wait until the application has started and restored its layout. A web tab
+ * opened before the shell restores its layout is deferred and never becomes
+ * current, so the patch never sees it.
  */
 async function waitForApp(page: IJupyterLabPageFixture): Promise<void> {
   await page.waitForFunction(() => Boolean((window as any).jupyterapp));
   await page.evaluate(async () => {
-    await (window as any).jupyterapp.started;
+    const app = (window as any).jupyterapp;
+    await app.started;
+    await app.restored;
   });
 }
 
@@ -272,8 +274,12 @@ test.describe('web switch-tab scrolling patch', () => {
       await expect.poll(() => frameScrollY(page, TARGET_FILE)).toBe(SCROLL_Y);
 
       // A full JupyterLab reload keeps the position in sessionStorage. The tab
-      // is opened again with the same URL, as a workspace restore would.
-      await page.reload();
+      // is opened again with the same URL, as a workspace restore would. A
+      // workspace saved before the reload restores the web tabs and no Launcher
+      // tab, which the galata readiness check waits for, so that check is
+      // skipped.
+      await (page as any).reload({ waitForIsReady: false });
+      await page.locator('#jupyterlab-splash').waitFor({ state: 'detached' });
       await page.locator('#main').waitFor();
       await waitForApp(page);
       await openWebTab(page, 'web-scroll-target', 'Scroll target', urls.target);

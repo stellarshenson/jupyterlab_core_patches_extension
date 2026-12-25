@@ -1,4 +1,5 @@
 import { expect, IJupyterLabPageFixture, test } from '@jupyterlab/galata';
+import * as path from 'path';
 
 /**
  * The patch effect is the redraw of a terminal restored in a background tab.
@@ -7,6 +8,12 @@ import { expect, IJupyterLabPageFixture, test } from '@jupyterlab/galata';
  * program repaint. The test counts the terminal's websocket opens instead of
  * the replayed history width: the width depends on the xterm buffer size and
  * the shell prompt, while a second open would come only from a reconnect.
+ *
+ * The replay test runs `terminal-redraw.py`, which places each word by its
+ * absolute column and redraws only when the size it reads differs. It compares
+ * the xterm buffer, scrollback included, before and after the reload. The
+ * second replay test starts the program under the shell's lines, which a size
+ * change erases.
  *
  * The server-side response filter has no Galata test: the idle-reconnect text
  * it removes needs a shell that strips ESC from a CPR response (fish), which
@@ -27,6 +34,13 @@ const SWITCH_KEY = 'jupyterlab_terminal_cpr_escape_fix';
  * The option that gates the redraw of a background terminal.
  */
 const REDRAW_KEY = 'redrawBackgroundTerminals';
+
+/**
+ * The text of each line that `terminal-redraw.py` prints. It is wider than
+ * the 80 columns of an unopened xterm.
+ */
+const PROGRAM_TEXT =
+  'The newer GPU booking text is now in the project documents so the export will not remove it again';
 
 /**
  * One frame on a terminal websocket.
@@ -112,6 +126,20 @@ function findWidget(name: string): string {
 }
 
 /**
+ * The rows and columns of the xterm of terminal `name`.
+ */
+async function xtermSize(
+  page: IJupyterLabPageFixture,
+  name: string
+): Promise<{ rows: number; cols: number }> {
+  return page.evaluate(
+    `(({ rows, cols }) => ({ rows, cols }))((${findWidget(
+      name
+    )}).content._term)`
+  );
+}
+
+/**
  * The visibility and xterm state of terminal `name`.
  */
 async function terminalState(
@@ -168,15 +196,14 @@ async function createTerminal(page: IJupyterLabPageFixture): Promise<string> {
 }
 
 /**
- * Create a terminal and wait until a workspace save records a terminal other
- * than `background` as the current tab, so the next reload restores
- * `background` in a background tab.
+ * Wait until a workspace save records a terminal that `accept` takes as the
+ * current tab, so the next reload restores it in front.
  */
-async function createTerminalInFront(
+async function waitSaved(
   page: IJupyterLabPageFixture,
-  background = ''
-): Promise<string> {
-  const saved = page.waitForRequest(request => {
+  accept: (name: string) => boolean
+): Promise<void> {
+  await page.waitForRequest(request => {
     if (
       request.method() !== 'PUT' ||
       !/\/api\/workspaces\//.test(request.url())
@@ -188,9 +215,21 @@ async function createTerminalInFront(
     return (
       typeof current === 'string' &&
       current.startsWith('terminal:') &&
-      current !== `terminal:${background}`
+      accept(current.slice('terminal:'.length))
     );
   });
+}
+
+/**
+ * Create a terminal and wait until a workspace save records a terminal other
+ * than `background` as the current tab, so the next reload restores
+ * `background` in a background tab.
+ */
+async function createTerminalInFront(
+  page: IJupyterLabPageFixture,
+  background = ''
+): Promise<string> {
+  const saved = waitSaved(page, current => current !== background);
   const name = await createTerminal(page);
   await saved;
   return name;
@@ -220,12 +259,31 @@ async function reloadLab(page: IJupyterLabPageFixture): Promise<void> {
 }
 
 /**
+ * Show the open tab of terminal `name` and wait until its xterm is open.
+ */
+async function showTerminal(
+  page: IJupyterLabPageFixture,
+  name: string
+): Promise<void> {
+  await page.evaluate(async (name: string) => {
+    await (window as any).jupyterapp.commands.execute('terminal:open', {
+      name
+    });
+  }, name);
+  await expect
+    .poll(() => terminalState(page, name))
+    .toEqual({ visible: true, opened: true });
+}
+
+/**
  * Print a marker in a fresh terminal, create a second terminal in front of it,
- * reload, and show the first terminal from its restored background tab.
+ * reload, and show the first terminal from its restored background tab, in a
+ * window of the size `viewport` when it is given.
  */
 async function showBackgroundTerminal(
   page: IJupyterLabPageFixture,
-  watch: TerminalWatch
+  watch: TerminalWatch,
+  viewport?: { width: number; height: number }
 ): Promise<{ name: string; since: number }> {
   const name = await createTerminalInFront(page);
   await expect
@@ -252,14 +310,10 @@ async function showBackgroundTerminal(
     opened: false
   });
 
-  await page.evaluate(async (name: string) => {
-    await (window as any).jupyterapp.commands.execute('terminal:open', {
-      name
-    });
-  }, name);
-  await expect
-    .poll(() => terminalState(page, name))
-    .toEqual({ visible: true, opened: true });
+  if (viewport) {
+    await page.setViewportSize(viewport);
+  }
+  await showTerminal(page, name);
   await page.waitForTimeout(1500);
   return { name, since };
 }
@@ -350,14 +404,19 @@ test('leaves a restored background terminal to JupyterLab when the switch is off
   expect(watch.since(name, 'open', since)).toHaveLength(1);
 });
 
-test('redraws a restored background terminal when the switch is on', async ({
+test('redraws a restored background terminal when the switch is on (ACC-PATCH-95-WHEEL)', async ({
   page
 }) => {
   const watch = new TerminalWatch(page);
   await page.goto();
   await setSwitch(page, SWITCH_KEY, true);
 
-  const { name, since } = await showBackgroundTerminal(page, watch);
+  // The replay is complete, so only a fitted size that differs is stepped. The
+  // height stays: fewer rows leave the alternate screen lines of scrollback.
+  const { name, since } = await showBackgroundTerminal(page, watch, {
+    width: 900,
+    height: 768
+  });
 
   expect(watch.since(name, 'open', since)).toHaveLength(1);
   const sizes = watch
@@ -374,6 +433,18 @@ test('redraws a restored background terminal when the switch is on', async ({
         size[1] === sizes[index - 1][1] - 1
     )
   ).toBe(true);
+
+  // An alternate screen that a program scrolls must gain no scrollback, or
+  // the wheel moves the view instead of the program.
+  await page.evaluate(`(${findWidget(name)}).content._term.focus()`);
+  await page.keyboard.insertText("printf '\\033[?1049h'; seq 900");
+  await page.keyboard.press('Enter');
+  await expect
+    .poll(() => bufferLines(page, name), { timeout: 20000 })
+    .toContain('900');
+  expect(await bufferLines(page, name)).toHaveLength(
+    (await xtermSize(page, name)).rows
+  );
 });
 
 test('leaves the terminal to JupyterLab when redrawBackgroundTerminals is off', async ({
@@ -387,6 +458,121 @@ test('leaves the terminal to JupyterLab when redrawBackgroundTerminals is off', 
   const { name, since } = await showBackgroundTerminal(page, watch);
 
   expect(watch.since(name, 'open', since)).toHaveLength(1);
+});
+
+test.describe('replay into a background terminal', () => {
+  // The lines of terminal-redraw.py need more than the default width.
+  test.use({ viewport: { width: 1700, height: 1000 } });
+
+  test('reads the replay at the real terminal size (ACC-PATCH-92, ACC-PATCH-93, ACC-PATCH-95-WHEEL)', async ({
+    page
+  }) => {
+    await page.goto();
+    await setSwitch(page, SWITCH_KEY, true);
+    const name = await createTerminalInFront(page);
+    await createTerminalInFront(page, name);
+    // The xterm of a new terminal can measure a wider character than the
+    // xterm of a restored one. The program starts after a reload, so the
+    // terminal has the same columns before and after the reload under test.
+    await reloadLab(page);
+    await waitConnected(page, name);
+    await showTerminal(page, name);
+
+    const program = path.join(__dirname, 'terminal-redraw.py');
+    await page.evaluate(`(${findWidget(name)}).content._term.focus()`);
+    await page.keyboard.insertText(`exec python3 '${program}'`);
+    await page.keyboard.press('Enter');
+    await expect
+      .poll(() => bufferText(page, name), { timeout: 20000 })
+      .toContain('screen 7');
+
+    await createTerminalInFront(page, name);
+    const size = await xtermSize(page, name);
+    const lines = await bufferLines(page, name);
+    expect(lines[0]).toBe(`history 0 ${PROGRAM_TEXT}`);
+    expect(lines).toContain(`screen 0 ${PROGRAM_TEXT}`);
+    expect(lines).toContain('─'.repeat(size.cols));
+
+    await reloadLab(page);
+    await waitConnected(page, name);
+    await expect
+      .poll(() => bufferLines(page, name), { timeout: 20000 })
+      .toEqual(lines);
+    expect(await xtermSize(page, name)).toEqual(size);
+    expect(await terminalState(page, name)).toEqual({
+      visible: false,
+      opened: false
+    });
+
+    await showTerminal(page, name);
+    await expect.poll(() => bufferLines(page, name)).toEqual(lines);
+    // The layout is the same, so nothing but the replay size repaired the text.
+    expect(await xtermSize(page, name)).toEqual(size);
+
+    // The wheel reaches the scrollback, so xterm has set its scroll area.
+    await page.locator('.xterm:visible').hover();
+    await page.mouse.wheel(0, -200);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          `(({ viewportY, baseY }) => baseY - viewportY)((${findWidget(
+            name
+          )}).content._term.buffer.active)`
+        )
+      )
+      .toBeGreaterThan(0);
+  });
+
+  test('keeps the lines above a program that erases the screen at a size change (ACC-PATCH-96-KEEP-LINES)', async ({
+    page
+  }) => {
+    await page.goto();
+    // A terminal in front opens before the web font loads and measures a wider
+    // character; a local font keeps its size at the reload.
+    await page.evaluate(() =>
+      (window as any).jupyterapp.serviceManager.settings.save(
+        '@jupyterlab/terminal-extension:plugin',
+        JSON.stringify({ fontFamily: 'monospace' })
+      )
+    );
+    await setSwitch(page, SWITCH_KEY, true);
+    const name = await openTerminal(page);
+
+    const program = path.join(__dirname, 'terminal-redraw.py');
+    await page.evaluate(`(${findWidget(name)}).content._term.focus()`);
+    await page.keyboard.insertText(
+      `clear; printf 'kept %s\\n' 1 2 3; exec python3 '${program}' below`
+    );
+    await page.keyboard.press('Enter');
+    await expect
+      .poll(() => bufferText(page, name), { timeout: 20000 })
+      .toContain('screen 7');
+    const lines = await bufferLines(page, name);
+    expect(lines).toEqual(expect.arrayContaining(['kept 1', 'kept 2']));
+
+    await createTerminalInFront(page, name);
+    await reloadLab(page);
+    await waitConnected(page, name);
+    // Longer than the server's delay, its step and the program's redraw.
+    await page.waitForTimeout(1500);
+    expect(await bufferLines(page, name)).toEqual(lines);
+
+    const saved = waitSaved(page, current => current === name);
+    await showTerminal(page, name);
+    await page.waitForTimeout(1500);
+    expect(await bufferLines(page, name)).toEqual(lines);
+
+    // The same terminal, now in the front tab at the reload.
+    await saved;
+    await reloadLab(page);
+    await waitConnected(page, name);
+    await page.waitForTimeout(1500);
+    expect(await terminalState(page, name)).toEqual({
+      visible: true,
+      opened: true
+    });
+    expect(await bufferLines(page, name)).toEqual(lines);
+  });
 });
 
 test('reconnects a terminal JupyterLab gave up on when the page is shown', async ({

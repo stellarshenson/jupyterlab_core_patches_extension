@@ -13,6 +13,7 @@ import importlib
 import json
 import logging
 from collections import deque
+from types import SimpleNamespace
 from unittest import mock
 
 import pytest
@@ -980,6 +981,30 @@ class TestWinsizeBounce:
             TermSocket.open = orig_open
             TermSocket.on_pty_read = orig_read
 
+    @pytest.mark.parametrize('chunks, client_size, stepped', [
+        (999, None, False),
+        (999, [52, 160], False),
+        (999, [52, 200], True),
+        (1000, None, True),
+        (1000, [52, 160], True),
+        (0, None, True),
+    ])
+    def test_no_step_after_complete_replay(self, chunks, client_size, stepped):
+        """ACC-PATCH-96-KEEP-LINES: a reattach whose replay holds the whole
+        output gets no step while the client has the PTY size or has not
+        reported one; a full buffer or a client of another size is stepped."""
+        term = self._fake_term()
+        callbacks = []
+        sock = _attach_socket(
+            ['a'] * chunks, ptyproc=term, reattach=True, callbacks=callbacks
+        )
+        if client_size:
+            sock.size = client_size
+        for fn in callbacks:
+            fn()
+
+        assert term.calls == ([(52, 159), (52, 160)] if stepped else [])
+
     def _foreground(self, comm, children=b'', pgids=None):
         """Patch the calls _shell_at_prompt makes. The foreground process group
         of the PTY is 4242. /proc/4242/comm holds the bytes `comm` and
@@ -1117,15 +1142,38 @@ class TestWinsizeBounce:
 
 
 def _attach(chunks, live=(), shell_at_prompt=None, **toggles):
+    """The text of every stdout frame `_attach_frames` returns."""
+    frames = _attach_frames(chunks, live, shell_at_prompt, **toggles)
+    return [frame[1] for frame in frames if frame[0] == 'stdout']
+
+
+def _attach_frames(chunks, live=(), shell_at_prompt=None, **options):
+    """Every frame sent to the socket that `_attach_socket` returns."""
+    return _attach_socket(chunks, live, shell_at_prompt, **options).frames
+
+
+def _attach_socket(
+    chunks,
+    live=(),
+    shell_at_prompt=None,
+    ptyproc=None,
+    patch_on=True,
+    reattach=False,
+    callbacks=None,
+    **toggles,
+):
     """Drive the real patch over the real TermSocket.open: attach a socket
     whose terminal holds `chunks` in read_buffer, then feed `live` to the
-    socket as PTY output. Returns the text of every stdout frame sent. With
-    `shell_at_prompt` true, the foreground process group reads as one shell."""
+    socket as PTY output. Returns the socket. With `shell_at_prompt` true,
+    the foreground process group reads as one shell; `patch_on` is the main
+    switch of the patch; `reattach` marks the terminal as attached before.
+    Every function given to the loop is appended to `callbacks`."""
     class FakeTerminal:
         def __init__(self):
             self.clients = []
             self.read_buffer = deque(chunks, maxlen=1000)
-            self.ptyproc = None
+            self.ptyproc = ptyproc
+            setattr(self, EXT._ATTACHED_MARKER, reattach)
 
     class FakeTermManager:
         def get_terminal(self, name):
@@ -1133,7 +1181,8 @@ def _attach(chunks, live=(), shell_at_prompt=None, **toggles):
 
     class FakeLoop:
         def call_later(self, delay, fn, *args):
-            pass
+            if callbacks is not None:
+                callbacks.append(fn)
 
     class Sock(TermSocket):
         """Real TermSocket methods; no tornado request, frames captured."""
@@ -1144,6 +1193,7 @@ def _attach(chunks, live=(), shell_at_prompt=None, **toggles):
             self.term_manager = FakeTermManager()
             self._logger = logging.getLogger(__name__)
             self._enable_output_logging = False
+            self.size = (None, None)
             self.frames = []
 
         def write_message(self, message, binary=False):
@@ -1159,7 +1209,9 @@ def _attach(chunks, live=(), shell_at_prompt=None, **toggles):
     orig_read = TermSocket.on_pty_read
     try:
         with mock.patch.dict(EXT.DEFAULTS, toggles), \
-                mock.patch.dict(ENABLED, {EXT.REDRAW_OPTION: repaint}), \
+                mock.patch.dict(
+                    ENABLED, {EXT.SWITCH_KEY: patch_on, EXT.REDRAW_OPTION: repaint}
+                ), \
                 mock.patch.object(EXT, 'patch_enabled', _patch_enabled), \
                 mock.patch.object(tornado.ioloop.IOLoop, 'current', return_value=FakeLoop()), \
                 shell_patch:
@@ -1171,7 +1223,7 @@ def _attach(chunks, live=(), shell_at_prompt=None, **toggles):
     finally:
         TermSocket.open = orig_open
         TermSocket.on_pty_read = orig_read
-    return [text for kind, text in sock.frames if kind == 'stdout']
+    return sock
 
 
 class TestReplayQueryStrip:
@@ -1313,6 +1365,39 @@ class TestPatchedOpen:
     def test_private_cpr_removed_from_live_and_replay(self):
         assert _attach(['a\x1b[?52;1R', 'b']) == ['ab']
         assert _attach(['a'], live=['live\x1b[?52;1R']) == ['a', 'live']
+
+
+class TestPtySize:
+    """The PTY size TermSocket.open sends ahead of the buffer replay."""
+
+    PTY = SimpleNamespace(getwinsize=lambda: (63, 227))
+
+    def test_size_precedes_replay(self):
+        """ACC-PATCH-92-HIDDEN-SIZE: rows, then columns, once per attach."""
+        assert _attach_frames(['a', 'b'], live=['live'], ptyproc=self.PTY) == [
+            ['setup', {}], ['pty_size', 63, 227, True], ['stdout', 'ab'], ['stdout', 'live'],
+        ]
+
+    @pytest.mark.parametrize('off', ['patch_on', 'repaint_on_attach'])
+    def test_no_size_with_a_switch_off(self, off):
+        """ACC-PATCH-94-SIZE-OFF: either switch off sends no size frame."""
+        assert _attach_frames(['a'], ptyproc=self.PTY, **{off: False}) == [
+            ['setup', {}], ['stdout', 'a'],
+        ]
+
+    def test_full_buffer_is_not_complete(self):
+        """ACC-PATCH-96-KEEP-LINES: a buffer at its limit can have lost its start."""
+        assert _attach_frames(['a'] * 999, ptyproc=self.PTY)[1] == ['pty_size', 63, 227, True]
+        assert _attach_frames(['a'] * 1000, ptyproc=self.PTY)[1] == ['pty_size', 63, 227, False]
+
+    def test_empty_buffer_sends_no_size(self):
+        """No replay follows, so there is no text to size the xterm for."""
+        assert _attach_frames([], ptyproc=self.PTY) == [['setup', {}]]
+
+    def test_replay_survives_unreadable_size(self):
+        """A PTY that closed during the attach still gets its replay sent."""
+        closed = SimpleNamespace(getwinsize=mock.Mock(side_effect=OSError))
+        assert _attach_frames(['a'], ptyproc=closed) == [['setup', {}], ['stdout', 'a']]
 
 
 class TestClosedClientDelivery:

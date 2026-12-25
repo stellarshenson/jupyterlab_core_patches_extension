@@ -159,14 +159,15 @@ One settings switch per patch; false returns before patching; all default true.
   - mechanism: 2026-10-30T12:49:28Z @kj strip_replay_queries takes the _shell_at_prompt decision as a flag; _patched_open reads the terminal ptyproc and passes it
   - log: 2026-10-30T12:49:28Z @kj added
   - log: 2026-10-30T12:52:01Z @kj closed
-- [x] `ACC-PATCH-21-NEW-NOSTEP` **No first-show step for a new session** - HIGH; A terminal whose session was not running when the page loaded, such as one the page starts new, sends only its fitted size at its first show; a terminal whose session was running when the page loaded and has run since keeps the one-column step and the restore.
+- [x] `ACC-PATCH-21-NEW-NOSTEP` **No first-show step for a new session** - HIGH; A terminal whose session was not running when the page loaded, such as one the page starts new, sends only its fitted size at its first show; a terminal whose session was running when the page loaded and has run since keeps the one-column step and the restore, except as ACC-PATCH-96-KEEP-LINES states
   - evidence: Jest 105 passed; the new-session and reused-name tests failed before the change (2 of 105) and pass, the page-load session still steps and restores; make test exit 0, pytest 185 passed; lint:check exit 0; make install 1.0.19
   - test: Jest src/__tests__/terminal-cpr-escape.spec.ts asserts a terminal whose session the page started sends only the fitted size, a reused name of a closed session gets no step, and a session running at page load still steps and restores; ui-tests/tests/terminal-cpr-escape.spec.ts asserts the restored background terminal still steps
   - test-tags: UNIT, FUNCTIONAL
   - mechanism: 2026-11-03T08:59:45Z @kj The plugin records the session names the terminal manager lists when it is ready and drops a name once it leaves the running list; holdUntilOpened steps only a terminal whose session name is in that set
   - log: 2026-11-03T08:59:45Z @kj added
   - log: 2026-11-03T09:03:41Z @kj closed: closed on the Jest evidence; Galata not run
-- [x] `ACC-PATCH-22-FIRST-ATTACH` **No server step on a session's first attach** - HIGH; The first websocket attach of a terminal session gets no server-side one-column step, so a command the new session runs reads the fitted size; every later attach of the same session, the reattach after a page reload included, keeps the step unchanged.
+  - log: 2026-12-25T17:08:50Z @kj edited text "A terminal whose session was not running when the page loaded, such as one the page starts new, sends only its fitted size at its first show; a terminal whose session was running when the page loaded and has run since keeps the one-column step and the restore." -> "HIGH; A terminal whose session was not running when the page loaded, such as one the page starts new, sends only its fitted size at its first show; a terminal whose session was running when the page loaded and has run since keeps the one-column step and the restore, except as ACC-PATCH-96-KEEP-LINES states"; reason: exception added, owner decision on DEF-PATCH-18
+- [x] `ACC-PATCH-22-FIRST-ATTACH` **No server step on a session's first attach** - HIGH; The first websocket attach of a terminal session gets no server-side one-column step, so a command the new session runs reads the fitted size; every later attach of the same session, the reattach after a page reload included, keeps the step, except as ACC-PATCH-96-KEEP-LINES states
   - evidence: pytest test_no_step_on_first_attach failed before the change (1 failed: a first attach scheduled the 0.4 s step) and passes; make test exit 0, pytest 186 passed, Jest 105 passed; lint:check exit 0; make install 1.0.20; cold bookmark trace, 0.45 s shell, 13 clicks: 13 of 13 first reads one column less on 1.0.19, 0 of 13 on 1.0.20
   - test: pytest jupyterlab_core_patches_extension/tests/test_terminal_cpr_escape.py test_no_step_on_first_attach asserts the first attach of a terminal schedules no step, a later attach of the same terminal schedules it and a new terminal under a reused name does not; the cold session-bookmark trace with a shell that waits 0.45 s reads no column less
   - test-tags: UNIT, FUNCTIONAL
@@ -174,6 +175,7 @@ One settings switch per patch; false returns before patching; all default true.
   - log: 2026-11-03T09:24:12Z @kj added
   - log: 2026-11-03T09:29:23Z @kj edited test "pytest jupyterlab_core_patches_extension/tests/test_terminal_cpr_escape.py asserts the first attach of a terminal schedules no step and a later attach of the same terminal schedules the step; the cold session-bookmark trace with a shell that waits 0.3 s reads no column less" -> "pytest jupyterlab_core_patches_extension/tests/test_terminal_cpr_escape.py test_no_step_on_first_attach asserts the first attach of a terminal schedules no step, a later attach of the same terminal schedules it and a new terminal under a reused name does not; the cold session-bookmark trace with a shell that waits 0.45 s reads no column less"; reason: a shell that waits 0.3 s reads before the step window, so that trace cannot fail; 0.45 s puts the read in the window
   - log: 2026-11-03T09:31:05Z @kj closed; reason: closed on the pytest and the cold trace; Galata not run
+  - log: 2026-12-25T17:08:50Z @kj edited text "The first websocket attach of a terminal session gets no server-side one-column step, so a command the new session runs reads the fitted size; every later attach of the same session, the reattach after a page reload included, keeps the step unchanged." -> "HIGH; The first websocket attach of a terminal session gets no server-side one-column step, so a command the new session runs reads the fitted size; every later attach of the same session, the reattach after a page reload included, keeps the step, except as ACC-PATCH-96-KEEP-LINES states"; reason: exception added, owner decision on DEF-PATCH-18
 - [x] `ACC-PATCH-23-WEB-SCROLL` **Web tab scrolling switch** - HIGH; jupyterlab_web_switch_tab_scrolling_fix defaults true; false leaves an iframe tab at the top after a page reload, and after a tab switch when the shell setting hiddenMode is display, not when it is contentVisibility, the JupyterLab 4.7 default; a change applies on page reload
   - evidence: headed probe on JupyterLab 4.7.0, switch off, frame scrolled to 900: page reload reads 0 in display and contentVisibility; tab switch reads 0 in display, 900 in contentVisibility; Jest asserts the schema default true and no patch when off
   - test: src/__tests__/web-switch-tab-scrolling.spec.ts 'declares a default-on switch and skips the patch when it is off'; Galata ui-tests/tests/web-switch-tab-scrolling.spec.ts 'leaves the frame at the top when the switch is off'
@@ -627,3 +629,69 @@ One settings switch per patch; false returns before patching; all default true.
   - mechanism: 2026-12-20T12:25:43Z @kj the side tab bar ignores the primary press and the activation keys on the disabled tab before Lumino selects it
   - log: 2026-12-20T12:25:43Z @kj added
   - log: 2026-12-20T16:47:30Z @kj closed
+- [x] `ACC-PATCH-90-STEP-FULL` **Repaint step keeps its full time** - HIGH; when the terminal is stepped on a show or a reconnect it stays one column narrower for the whole 120 ms; a size message that repeats the current size does not end the step; ACC-PATCH-96-KEEP-LINES states when no step runs
+  - evidence: three tests named ACC-PATCH-90-STEP-FULL in src/__tests__/terminal-cpr-escape.spec.ts green; make test Jest 239, pytest 250; review round 3 SHIP
+  - test-tags: UNIT
+  - related: DEF-PATCH-15-TERM-REPAINT
+  - test: Jest: show an open terminal, let the widget send its size twice, assert cols - 1 stays until the timer restores cols
+  - mechanism: 2026-12-25T11:40:47Z @kj the send wrapper holds back a repeated widget size while a step runs
+  - log: 2026-12-25T11:40:47Z @kj added
+  - log: 2026-12-25T20:03:26Z @kj edited test-tags added "UNIT, FUNCTIONAL"
+  - log: 2026-12-25T20:03:29Z @kj edited text "on a show and on a reconnect the terminal stays one column narrower for the whole 120 ms step; a size message that repeats the current size does not end the step" -> "when the terminal is stepped on a show or a reconnect it stays one column narrower for the whole 120 ms; a size message that repeats the current size does not end the step; ACC-PATCH-96-KEEP-LINES states when no step runs"
+  - log: 2026-12-25T20:03:33Z @kj edited test-tags "UNIT, FUNCTIONAL" -> "UNIT"
+  - log: 2026-12-25T20:15:41Z @kj closed
+  - log: 2026-12-25T20:15:53Z @kj edited evidence "three tests named ACC-PATCH-90 in src/__tests__/terminal-cpr-escape.spec.ts green; make test Jest 239, pytest 250; review round 3 SHIP" -> "three tests named ACC-PATCH-90-STEP-FULL in src/__tests__/terminal-cpr-escape.spec.ts green; make test Jest 239, pytest 250; review round 3 SHIP"
+- [x] `ACC-PATCH-91-STEP-RESIZE` **Edge: real resize during the repaint step** - MEDIUM; a widget size that differs from the size being stepped is sent at once and is the final size; the end of the step does not put the old size back
+  - evidence: test named ACC-PATCH-91-STEP-RESIZE in src/__tests__/terminal-cpr-escape.spec.ts green; make test Jest 239, pytest 250; review round 3 SHIP
+  - test-tags: UNIT
+  - related: DEF-PATCH-15-TERM-REPAINT
+  - test: Jest: start a step at 143 columns, send 120 columns before 120 ms, assert the last set_size is 120
+  - log: 2026-12-25T11:40:47Z @kj added
+  - log: 2026-12-25T20:03:27Z @kj edited test-tags added "UNIT"
+  - log: 2026-12-25T20:15:41Z @kj closed
+  - log: 2026-12-25T20:15:53Z @kj edited evidence "test named ACC-PATCH-91 in src/__tests__/terminal-cpr-escape.spec.ts green; make test Jest 239, pytest 250; review round 3 SHIP" -> "test named ACC-PATCH-91-STEP-RESIZE in src/__tests__/terminal-cpr-escape.spec.ts green; make test Jest 239, pytest 250; review round 3 SHIP"
+- [x] `ACC-PATCH-92-HIDDEN-SIZE` **Hidden terminal reads text at the real terminal size** - HIGH; after a page reload a terminal in a background tab takes the rows and columns of its running session before it reads the replayed text, instead of 80 columns by 24 rows
+  - evidence: tests named ACC-PATCH-92-HIDDEN-SIZE in src/__tests__/terminal-cpr-escape.spec.ts, jupyterlab_core_patches_extension/tests/test_terminal_cpr_escape.py and ui-tests/tests/terminal-cpr-escape.spec.ts green; make test Jest 239, pytest 250; full browser suite 42/42, logs/galata-terminal-repaint-last.log
+  - test-tags: UNIT, FUNCTIONAL
+  - related: DEF-PATCH-15-TERM-REPAINT
+  - test: Galata: reload with the terminal in a background tab, assert its xterm columns equal the session's columns before it is shown
+  - mechanism: 2026-12-25T11:40:47Z @kj the server sends the session size on attach before the replay; the page resizes the unopened xterm first
+  - log: 2026-12-25T11:40:47Z @kj added
+  - log: 2026-12-25T20:03:27Z @kj edited test-tags added "UNIT, FUNCTIONAL"
+  - log: 2026-12-25T20:15:42Z @kj closed
+  - log: 2026-12-25T20:15:53Z @kj edited evidence "tests named ACC-PATCH-92 in src/__tests__/terminal-cpr-escape.spec.ts, jupyterlab_core_patches_extension/tests/test_terminal_cpr_escape.py and ui-tests/tests/terminal-cpr-escape.spec.ts green; make test Jest 239, pytest 250; full browser suite 42/42, logs/galata-terminal-repaint-last.log" -> "tests named ACC-PATCH-92-HIDDEN-SIZE in src/__tests__/terminal-cpr-escape.spec.ts, jupyterlab_core_patches_extension/tests/test_terminal_cpr_escape.py and ui-tests/tests/terminal-cpr-escape.spec.ts green; make test Jest 239, pytest 250; full browser suite 42/42, logs/galata-terminal-repaint-last.log"
+- [x] `ACC-PATCH-93-NO-SCRAMBLE` **Restored terminal is readable without a manual resize** - CRITICAL; a full-screen program that places words by absolute column shows no split or scrambled line, on the screen and in the scrollback the replay holds, when its background tab is first shown after a page reload at an unchanged width
+  - evidence: replay test in ui-tests/tests/terminal-cpr-escape.spec.ts green; full browser suite 42/42, logs/galata-terminal-repaint-last.log; real Claude Code: no damaged line in 7 of 7 reloads (verify-keep-1.json)
+  - test-tags: FUNCTIONAL
+  - related: DEF-PATCH-15-TERM-REPAINT
+  - test: Galata: run a program that draws by column and redraws only on a size change, reload with it in a background tab, show it, compare the buffer lines
+  - log: 2026-12-25T11:40:48Z @kj added
+  - log: 2026-12-25T20:03:27Z @kj edited test-tags added "FUNCTIONAL"
+  - log: 2026-12-25T20:15:42Z @kj closed
+- [x] `ACC-PATCH-94-SIZE-OFF` **Terminal size handling follows the switches** - HIGH; with jupyterlab_terminal_cpr_escape_fix or redrawBackgroundTerminals off, the server sends no size message and the hidden terminal keeps the stock 80 columns by 24 rows
+  - evidence: tests named ACC-PATCH-94-SIZE-OFF in src/__tests__/terminal-cpr-escape.spec.ts and jupyterlab_core_patches_extension/tests/test_terminal_cpr_escape.py green; make test Jest 239, pytest 250; full browser suite 42/42, logs/galata-terminal-repaint-last.log
+  - test-tags: UNIT, FUNCTIONAL
+  - related: DEF-PATCH-15-TERM-REPAINT
+  - test: pytest: attach with each switch off, assert no size frame; Jest: option off, assert no resize of the unopened xterm
+  - log: 2026-12-25T11:40:48Z @kj added
+  - log: 2026-12-25T20:03:27Z @kj edited test-tags added "UNIT, FUNCTIONAL"
+  - log: 2026-12-25T20:15:43Z @kj closed
+  - log: 2026-12-25T20:15:54Z @kj edited evidence "tests named ACC-PATCH-94 in src/__tests__/terminal-cpr-escape.spec.ts and jupyterlab_core_patches_extension/tests/test_terminal_cpr_escape.py green; make test Jest 239, pytest 250; full browser suite 42/42, logs/galata-terminal-repaint-last.log" -> "tests named ACC-PATCH-94-SIZE-OFF in src/__tests__/terminal-cpr-escape.spec.ts and jupyterlab_core_patches_extension/tests/test_terminal_cpr_escape.py green; make test Jest 239, pytest 250; full browser suite 42/42, logs/galata-terminal-repaint-last.log"
+- [x] `ACC-PATCH-95-WHEEL` **Restored terminal scrolls** - HIGH; after a page reload, a terminal first shown from a background tab scrolls into its replayed text with the mouse wheel
+  - evidence: two tests named ACC-PATCH-95-WHEEL in ui-tests/tests/terminal-cpr-escape.spec.ts green; full browser suite 42/42, logs/galata-terminal-repaint-last.log
+  - test-tags: FUNCTIONAL
+  - related: DEF-PATCH-17-NO-SCROLL
+  - test: Galata: at the end of the replay test, wheel up over the terminal and assert the view leaves the bottom
+  - log: 2026-12-25T13:55:12Z @kj added
+  - log: 2026-12-25T20:03:28Z @kj edited test-tags added "FUNCTIONAL"
+  - log: 2026-12-25T20:15:43Z @kj closed
+- [x] `ACC-PATCH-96-KEEP-LINES` **Reload keeps the lines above the program** - MEDIUM; after a page reload at an unchanged size, a terminal whose whole output is still in the replay gets no size step, so shell lines visible above a program such as Claude Code stay; a terminal whose replay lost its start is stepped as before
+  - evidence: tests named ACC-PATCH-96-KEEP-LINES in src/__tests__/terminal-cpr-escape.spec.ts, jupyterlab_core_patches_extension/tests/test_terminal_cpr_escape.py and ui-tests/tests/terminal-cpr-escape.spec.ts green; full browser suite 42/42, logs/galata-terminal-repaint-last.log; real Claude Code kept 300 of 300 shell lines in 7 of 7 reloads
+  - test-tags: UNIT, FUNCTIONAL
+  - related: DEF-PATCH-18-ERASED-LINES
+  - related: ACC-PATCH-21-NEW-NOSTEP, ACC-PATCH-22-FIRST-ATTACH - exception to their step after a reload
+  - test: pytest: complete replay schedules no step, a full 1000-entry buffer does; Jest: no first-show step after a complete replay at the fitted size, a step otherwise; Galata: lines above an erasing program survive the reload
+  - log: 2026-12-25T17:08:49Z @kj added
+  - log: 2026-12-25T20:03:28Z @kj edited test-tags added "UNIT, FUNCTIONAL"
+  - log: 2026-12-25T20:15:43Z @kj closed
+  - log: 2026-12-25T20:15:54Z @kj edited evidence "tests named ACC-PATCH-96 in src/__tests__/terminal-cpr-escape.spec.ts, jupyterlab_core_patches_extension/tests/test_terminal_cpr_escape.py and ui-tests/tests/terminal-cpr-escape.spec.ts green; full browser suite 42/42, logs/galata-terminal-repaint-last.log; real Claude Code kept 300 of 300 shell lines in 7 of 7 reloads" -> "tests named ACC-PATCH-96-KEEP-LINES in src/__tests__/terminal-cpr-escape.spec.ts, jupyterlab_core_patches_extension/tests/test_terminal_cpr_escape.py and ui-tests/tests/terminal-cpr-escape.spec.ts green; full browser suite 42/42, logs/galata-terminal-repaint-last.log; real Claude Code kept 300 of 300 shell lines in 7 of 7 reloads"

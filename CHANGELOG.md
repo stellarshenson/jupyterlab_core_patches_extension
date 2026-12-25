@@ -2,6 +2,18 @@
 
 <!-- <START NEW CHANGELOG ENTRY> -->
 
+## [1.0.51] - 2026-12-25
+
+### Changed
+
+- After a page reload at an unchanged size, a terminal whose whole output is still held by the server is no longer resized for a repaint, so the shell lines above a program such as Claude Code stay; `docs/terminal-cpr-escape.md` states the remaining limits, among them that a tab switch without a reload can still erase such lines
+
+### Fixed
+
+- A terminal in a background tab no longer shows scrambled text after a page reload until its border is dragged: it takes the rows and columns of its running session before it reads the earlier output, instead of 80 columns by 24 rows
+- The one-column repaint step on a show or a reconnect keeps its full 120 ms; before, a repeated size message ended it after a few milliseconds, so the program could miss it and not redraw
+- The browser tests of the web tab scrolling and the file browser column width patches no longer fail at random when JupyterLab saves the workspace first
+
 ## [1.0.50] - 2026-12-24
 
 ### Changed

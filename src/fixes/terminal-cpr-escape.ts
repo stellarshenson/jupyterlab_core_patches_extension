@@ -9,6 +9,8 @@ import { ITerminalTracker } from '@jupyterlab/terminal';
 
 import { CORE_PATCHES_ID, isPatchEnabled } from '../patches';
 
+// Activation connects to the tracker before the first terminal is restored.
+// eslint-disable-next-line jupyter/prefer-lazy-imports
 import { registerCprEscape } from './terminal-session';
 
 /**
@@ -31,7 +33,7 @@ const REDRAW_OPTION = 'redrawBackgroundTerminals';
  * opened yet (a background tab after a page load): such a terminal sends no
  * size to the server; at its first show the widget sends the fitted size and,
  * for a session that was running when the page loaded, the hold steps the PTY
- * once, so the running program repaints at it.
+ * once, so the running program repaints at it, except after a complete replay.
  *
  * The plugin also reconnects a terminal that JupyterLab gave up on after 7
  * failed retries: when the page becomes visible again, when the browser fires

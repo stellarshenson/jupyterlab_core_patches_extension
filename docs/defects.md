@@ -71,6 +71,36 @@ Wrong behaviour of one of the eleven patches in ordinary use
   - log: 2026-11-18T17:15:24Z @kj added
   - log: 2026-11-18T17:18:58Z @kj rejected: by design: trash-put writes to the home trash under the freedesktop spec because the bind mounts report one device; the extension's file-browser path lands in the mount trash (one-delete test 2026-11-18); owner decision 2026-11-18
   - log: 2026-11-18T17:34:34Z @kj edited repro "trash-put a scratch file under /home/lab/workspace, then read ~/.local/share/Trash/info: Original is the workspace path. Delete the same file through the file browser: it appears in /home/lab/workspace/.Trash-1000/files, not the home trash. One-delete test 2026-11-18 (1.0.37, pid 457): contents-API delete 204, no home-trash entry." -> "trash-put a scratch file under /home/lab/workspace, then read ~/.local/share/Trash/info: Original is the workspace path. Create a second scratch file under /home/lab/workspace, delete it through the file browser: it appears in /home/lab/workspace/.Trash-1000/files, not the home trash. One-delete test 2026-11-18 (1.0.37, pid 457): contents-API delete 204, no home-trash entry."
+- [x] `DEF-PATCH-15-TERM-REPAINT` **Restored terminal stays scrambled until resized** - MAJOR; after a page reload, a terminal first shown from a background tab can show words in a staircase and 80-column lines; only a real resize repairs it; seen on terminal 4, Claude Code, 143 columns, installed 1.0.47
+  - evidence: ACC-PATCH-90-STEP-FULL to ACC-PATCH-94-SIZE-OFF met; make test Jest 239, pytest 250; full browser suite 42/42, logs/galata-terminal-repaint-last.log; review round 3 SHIP; not released
+  - repro: run a full-screen program in a terminal, show another tab, reload the page, show the first terminal; probe in tmp/terminal-repaint-probe: 2 of 2 scrambled
+  - test-tags: UNIT, FUNCTIONAL
+  - root-cause: 2026-12-25T11:36:59Z @kj hidden xterm parses the replay at 80 columns; on show wrapSend calls terminal.fit(), so the widget sends the full size again 5 to 26 ms after the narrow step; the program misses the step and does not redraw
+  - log: 2026-12-25T11:36:59Z @kj added
+  - log: 2026-12-25T12:26:09Z @kj also seen on terminal 1 (cp-datascience), 143 columns, words 80 cells apart; page connected about 13:20 local, after the 12:51 install of the new page code, server code still old; the screen repaired itself without a resize
+  - log: 2026-12-25T20:15:44Z @kj closed
+- [x] `DEF-PATCH-17-NO-SCROLL` **Restored background terminal cannot be scrolled** - MAJOR; with the hidden terminal opened at its final size (unreleased fix of DEF-PATCH-15-TERM-REPAINT), the mouse wheel does not move the restored text; cause: xterm sets its scroll area only at a resize, and the widget's fit asks for the size it already has
+  - evidence: ACC-PATCH-95-WHEEL met, less scrolls as in stock; full browser suite 42/42, logs/galata-terminal-repaint-last.log; review round 3 SHIP; not released
+  - test-tags: FUNCTIONAL
+  - root-cause: 2026-12-25T15:00:38Z @kj xterm sets its scroll area only at a resize; the unopened xterm already has the PTY size, so the widget's fit at the first show changes nothing
+  - related: DEF-PATCH-15-TERM-REPAINT
+  - repro: reload with a running terminal in a background tab, open the tab, turn the wheel up
+  - log: 2026-12-25T13:55:11Z @kj added
+  - log: 2026-12-25T15:00:39Z @kj first repair, one row taller and back, failed: less started afterwards lost its prompt at a wheel notch, because the unused alternate screen kept one line of scrollback
+  - log: 2026-12-25T15:00:39Z @kj second repair, one column wider and back: verifier accepted (wf_fd847d2b-6b5), shell, less and terminal-redraw.py scroll as in stock
+  - log: 2026-12-25T20:03:28Z @kj edited test-tags added "FUNCTIONAL"
+  - log: 2026-12-25T20:15:44Z @kj closed
+- [x] `DEF-PATCH-18-ERASED-LINES` **Reload erases shell lines above a short Claude Code screen** - MINOR; classic screen mode, background tab, 3 short turns: after a reload the 35 shell lines still visible above Claude Code are gone; release 1.0.50 keeps them but adds broken copies of the conversation; no conversation line is lost
+  - evidence: ACC-PATCH-96-KEEP-LINES met; real Claude Code kept 300 of 300 shell lines in 7 of 7 reloads; tab switch without a reload stays a documented limit by owner decision; not released
+  - test-tags: UNIT, FUNCTIONAL
+  - root-cause: 2026-12-25T16:06:51Z @kj Claude Code erases all visible rows and draws from row 1 at every size change; the one-column repaint step is such a change. In the release the hidden terminal had 24 rows, so these lines were already in the scrollback, out of reach
+  - related: DEF-PATCH-15-TERM-REPAINT
+  - repro: print 300 lines, start claude with a short conversation, reload with its tab in the background, open the tab, scroll up
+  - log: 2026-12-25T16:06:51Z @kj added
+  - log: 2026-12-25T16:25:45Z @kj measured without a reload (wf_4ab28edb-17c): the first tab switch erases the same 35 lines on release 1.0.50 in 5 of 5 runs and on the fix in 5 of 5; with redrawBackgroundTerminals off none; limit documented in docs/terminal-cpr-escape.md
+  - log: 2026-12-25T17:08:50Z @kj owner decision: repair the reload only; the loss at an ordinary tab switch stays a documented limit
+  - log: 2026-12-25T20:03:28Z @kj edited test-tags added "UNIT, FUNCTIONAL"
+  - log: 2026-12-25T20:15:44Z @kj closed
 
 ## Build and release `BUILD`
 
@@ -93,6 +123,15 @@ Build, lint and release tooling of the extension
   - log: 2026-12-20T13:36:55Z @kj added
   - log: 2026-12-20T16:34:56Z @kj closed
   - log: 2026-12-20T16:49:03Z @kj other reloading specs read: JupyterLab puts a file in the address only for an active document tab; only the last reload in toc-visibility.spec.ts has one, and it expects that same file to be active, so the late open cannot fail it
+- [x] `DEF-BUILD-16-SAVE-RACE` **Two browser tests fail when JupyterLab saves the workspace first** - MINOR; under high load web-switch-tab-scrolling.spec.ts:247 and file-browser-column-width.spec.ts:94 fail at random in the full suite; cause: each loads the page again and expects the workspace of the previous load not to be saved yet; when the save comes first, the restored tabs or folder differ from what the test waits for
+  - evidence: both specs pass with a 1500 ms wait before the second load, 5 of 5; full browser suite 42/42, logs/galata-terminal-repaint-last.log
+  - test-tags: FUNCTIONAL
+  - root-cause: 2026-12-25T13:19:52Z @kj Galata's reload waits for a Launcher tab, but a saved workspace restores the web tabs instead; the column width test opens the root folder while its files are looked for in the saved test folder
+  - repro: wait 1500 ms before the second page load of either test; it fails every time
+  - log: 2026-12-25T13:00:55Z @kj added
+  - log: 2026-12-25T13:19:53Z @kj both specs repaired, verifier accepted (wf_82f1853f-b9d): 1500 ms wait before the load 4 of 5 failed before, 5 of 5 passed after; full suite still to run
+  - log: 2026-12-25T20:03:29Z @kj edited test-tags added "FUNCTIONAL"
+  - log: 2026-12-25T20:15:45Z @kj closed
 
 ## Lab context menus `MENU`
 
